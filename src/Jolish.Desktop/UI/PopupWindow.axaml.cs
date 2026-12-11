@@ -165,7 +165,7 @@ public partial class PopupWindow : Window
     private async Task RunPolishAsync(StackPanel host)
     {
         host.Children.Clear();
-        var section = Section("✍️ Polished", Muted("Polishing…"));
+        var section = Section("✍️ Polishing…");
         host.Children.Add(section);
 
         await RunWithErrorAsync(section, async () =>

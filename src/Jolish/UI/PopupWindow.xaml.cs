@@ -148,7 +148,7 @@ public partial class PopupWindow : Window
     private async Task RunPolishAsync(StackPanel host)
     {
         host.Children.Clear();
-        var section = Section("✍️ Polished", Muted("Polishing…"));
+        var section = Section("✍️ Polishing…");
         host.Children.Add(section);
 
         await RunWithErrorAsync(section, async () =>
@@ -322,7 +322,7 @@ public partial class PopupWindow : Window
         }
     }
 
-    private StackPanel Section(string title, UIElement content, Button? copy = null)
+    private StackPanel Section(string title, UIElement? content = null, Button? copy = null)
     {
         var header = new DockPanel { Margin = new Thickness(0, 12, 0, 4) };
         if (copy is not null)
@@ -334,7 +334,11 @@ public partial class PopupWindow : Window
         header.Children.Add(new TextBlock { Text = title, Style = (Style)FindResource("SectionTitle") });
         var panel = new StackPanel();
         panel.Children.Add(header);
-        panel.Children.Add(content);
+        if (content is not null)
+        {
+            panel.Children.Add(content);
+        }
+
         return panel;
     }
 

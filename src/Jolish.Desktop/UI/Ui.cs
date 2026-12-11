@@ -95,7 +95,7 @@ internal static class Ui
         return button;
     }
 
-    public static StackPanel Section(string title, Control content, Control? trailing = null)
+    public static StackPanel Section(string title, Control? content = null, Control? trailing = null)
     {
         var header = new DockPanel { Margin = new Thickness(0, 12, 0, 4) };
         if (trailing is not null)
@@ -105,6 +105,12 @@ internal static class Ui
         }
 
         header.Children.Add(new TextBlock { Text = title, Classes = { "section" } });
-        return new StackPanel { Children = { header, content } };
+        var panel = new StackPanel { Children = { header } };
+        if (content is not null)
+        {
+            panel.Children.Add(content);
+        }
+
+        return panel;
     }
 }
