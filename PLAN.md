@@ -36,29 +36,30 @@ Three English versions with different tones (Formal / Casual / Concise), each wi
 ### 3.3 English input
 
 1. The Chinese translation is shown first (streamed) 📋
-2. A **[✍️ Polish & review]** button — generated **only when clicked** (saves tokens and avoids reviewing English someone else wrote):
+2. A **[Polish & Review]** button (neutral style) — generated **only when clicked** (saves tokens and avoids reviewing English someone else wrote):
    - Polished English with a diff against the original 📋
-   - Issue list: `[Type · Tag] ❌ original → ✅ corrected` + an explanation in Chinese
-   - **Saved to the review book automatically** (clicking Polish means it is my own writing)
+   - Issue list: `[Type · Tag] ❌ original → ✅ corrected` + an explanation in Chinese, each with a checkbox (**all selected by default**)
+   - Nothing is saved until **[Save]** is clicked; only the selected issues go into the review book
 
 ### 3.4 Popup
 
 ```
 ┌────────────────────────────────────────────────┐
-│ 🐈 Jolish · English → Chinese             📌 ✕ │
+│ 🐈 Jolish · English to Chinese            📌 ✕ │
 ├────────────────────────────────────────────────┤
 │ ▸ Original                                     │
 │ Chinese                                     📋 │
 │ 我们需要讨论一下 ingress 的配置。              │
-│ [✍️ Polish & review]                           │
+│ [Polish & Review]                              │
 ├────────────────────────────────────────────────┤
 │ Polished (changes highlighted)              📋 │
 │ We need to discuss ~~about~~ the ingress config│
 ├────────────────────────────────────────────────┤
 │ Issues (1)                                     │
-│ [Grammar · Transitive/intransitive verbs]      │
-│ ❌ discuss about → ✅ discuss                  │
-│ discuss 是及物动词，后面直接接宾语             │
+│ ☑ [Grammar · Transitive/intransitive verbs]    │
+│   ❌ discuss about → ✅ discuss                │
+│   discuss 是及物动词，后面直接接宾语           │
+│ [Save]  1 of 1 selected                        │
 └────────────────────────────────────────────────┘
 ```
 

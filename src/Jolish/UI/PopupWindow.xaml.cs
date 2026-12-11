@@ -28,7 +28,7 @@ public partial class PopupWindow : Window
             TruncatedNote.Visibility = Visibility.Visible;
         }
 
-        TitleText.Text = _language == TextLanguage.Chinese ? "Jolish  ·  Chinese → English" : "Jolish  ·  English → Chinese";
+        TitleText.Text = _language == TextLanguage.Chinese ? "Jolish · Chinese to English" : "Jolish · English to Chinese";
 
         Loaded += async (_, _) =>
         {
@@ -105,11 +105,11 @@ public partial class PopupWindow : Window
 
         var polishButton = new Button
         {
-            Content = "✍️ Polish & review (saves to review book)",
-            Style = (Style)FindResource("PrimaryButton"),
+            Content = "Polish & Review",
+            Style = (Style)FindResource("SecondaryButton"),
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(0, 14, 0, 0),
-            ToolTip = "Use only on English you wrote: polishes it, points out issues, and saves them to the review book",
+            ToolTip = "Polish English you wrote and point out issues; you choose which ones to save to the review book",
         };
         var polishPanel = new StackPanel();
         polishButton.Click += async (_, _) =>
@@ -163,44 +163,97 @@ public partial class PopupWindow : Window
                 issuesPanel.Children.Add(Muted("No notable issues 👍"));
             }
 
-            foreach (var issue in issues)
+            var choices = issues.Select(issue => (Issue: issue, Box: new CheckBox { IsChecked = true, ToolTip = "Save this one to the review book" })).ToList();
+            foreach (var (issue, box) in choices)
             {
-                issuesPanel.Children.Add(IssueCard(issue));
+                issuesPanel.Children.Add(IssueCard(issue, box));
             }
 
             host.Children.Add(Section($"📝 Issues ({issues.Count})", issuesPanel));
 
-            if (issues.Count > 0)
+            if (choices.Count > 0)
             {
-                host.Children.Add(await SaveToReviewAsync(issues));
+                host.Children.Add(SavePanel(choices));
             }
         }, retry: () => _ = RunPolishAsync(host));
     }
 
-    private static async Task<UIElement> SaveToReviewAsync(IReadOnlyList<PolishIssue> issues)
+    /// <summary>Nothing is saved until the user clicks Save; all issues are pre-selected.</summary>
+    private UIElement SavePanel(IReadOnlyList<(PolishIssue Issue, CheckBox Box)> choices)
     {
-        var text = new TextBlock { FontSize = 12, Margin = new Thickness(0, 10, 0, 0), TextWrapping = TextWrapping.Wrap };
+        var save = new Button { Content = "Save", Style = (Style)FindResource("SecondaryButton"), VerticalAlignment = VerticalAlignment.Center };
+        var status = new TextBlock { FontSize = 12, Margin = new Thickness(10, 0, 0, 0), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        status.SetResourceReference(TextBlock.ForegroundProperty, "Jolish.Muted");
+
+        void Refresh()
+        {
+            var selected = choices.Count(c => c.Box.IsChecked == true);
+            save.IsEnabled = selected > 0;
+            status.Text = $"{selected} of {choices.Count} selected";
+        }
+
+        foreach (var (_, box) in choices)
+        {
+            box.Checked += (_, _) => Refresh();
+            box.Unchecked += (_, _) => Refresh();
+        }
+
+        save.Click += async (_, _) =>
+        {
+            var selected = choices.Where(c => c.Box.IsChecked == true).Select(c => c.Issue).ToList();
+            save.IsEnabled = false;
+            foreach (var (_, box) in choices)
+            {
+                box.IsEnabled = false;
+            }
+
+            if (await SaveToReviewAsync(selected, status))
+            {
+                save.Visibility = Visibility.Collapsed;
+                status.Margin = new Thickness(0);
+            }
+            else
+            {
+                foreach (var (_, box) in choices)
+                {
+                    box.IsEnabled = true;
+                }
+
+                save.IsEnabled = true;
+            }
+        };
+
+        Refresh();
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        panel.Children.Add(save);
+        panel.Children.Add(status);
+        return panel;
+    }
+
+    private static async Task<bool> SaveToReviewAsync(IReadOnlyList<PolishIssue> issues, TextBlock status)
+    {
+        status.Inlines.Clear();
         try
         {
             var r = await App.Current.Review.AddAsync(issues, DateTimeOffset.Now);
-            text.SetResourceReference(TextBlock.ForegroundProperty, "Jolish.Muted");
+            status.SetResourceReference(TextBlock.ForegroundProperty, "Jolish.Muted");
             var parts = new List<string> { $"{r.Added} new" };
             if (r.Repeated > 0) parts.Add($"{r.Repeated} seen before (count +1)");
             if (r.AlreadySaved > 0) parts.Add($"{r.AlreadySaved} already saved");
-            text.Inlines.Add($"✓ Saved to review book: {string.Join(", ", parts)}  ");
+            status.Inlines.Add($"✓ Saved to review book: {string.Join(", ", parts)}  ");
             var link = new Hyperlink(new Run("Open review book"));
             link.SetResourceReference(TextElement.ForegroundProperty, "Jolish.Accent");
             link.Click += (_, _) => App.Current.OpenReviewBook();
-            text.Inlines.Add(link);
+            status.Inlines.Add(link);
+            return true;
         }
         catch (Exception ex)
         {
             Log.Error("Save to review failed", ex);
-            text.SetResourceReference(TextBlock.ForegroundProperty, "Jolish.Error");
-            text.Text = $"Could not save to the review book: {ex.Message}";
+            status.SetResourceReference(TextBlock.ForegroundProperty, "Jolish.Error");
+            status.Text = $"Could not save to the review book: {ex.Message}";
+            return false;
         }
-
-        return text;
     }
 
     // ---------- Chinese → English ----------
@@ -348,7 +401,7 @@ public partial class PopupWindow : Window
         return block;
     }
 
-    private static Border IssueCard(PolishIssue issue)
+    private static Border IssueCard(PolishIssue issue, CheckBox select)
     {
         var type = IssueTypes.Normalize(issue.Type);
         var panel = new StackPanel();
@@ -382,7 +435,15 @@ public partial class PopupWindow : Window
             panel.Children.Add(noteBlock);
         }
 
-        var card = new Border { BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 8, 0, 8), Child = panel };
+        select.VerticalAlignment = VerticalAlignment.Top;
+        select.Margin = new Thickness(0, 1, 8, 0);
+        select.MinWidth = 0;
+        var row = new DockPanel();
+        DockPanel.SetDock(select, Dock.Left);
+        row.Children.Add(select);
+        row.Children.Add(panel);
+
+        var card = new Border { BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(0, 8, 0, 8), Child = row };
         card.SetResourceReference(Border.BorderBrushProperty, "Jolish.Hairline");
         return card;
     }
