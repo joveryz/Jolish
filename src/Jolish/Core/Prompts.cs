@@ -65,6 +65,7 @@ internal static class Prompts
              - grammar: exactly one of: {GRAMMAR_TAGS}
              - expression / sentence: a short English workplace-scenario label in sentence case (2-4 words, e.g. Starting a discussion, Status update, Asking for help, Heads-up, Apologizing).
                Reuse one of these existing labels whenever it fits: {SCENARIO_TAGS}. Create a new label only if none fits.
+           - "tagZh": for expression / sentence, the Simplified Chinese name of the tag (2-6 characters, e.g. 请求帮助, 汇报进度); for grammar, null.
            - "pattern": the generalized rule in lowercase, with x / y as placeholders for specific content, in the form "wrong → right",
              e.g. "discuss about x → discuss x". Keep it minimal: no notes in parentheses, no extra context words.
              The user's review book already contains these issues, as "[type · tag] pattern":

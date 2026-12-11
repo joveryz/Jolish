@@ -88,7 +88,7 @@ public class ReviewStoreTests
 
     private static PolishIssue Issue(string type, string tag, string pattern, string original, string corrected) => new()
     {
-        Type = type, Tag = tag, Pattern = pattern, Original = original, Corrected = corrected,
+        Type = type, Tag = tag, TagZh = null, Pattern = pattern, Original = original, Corrected = corrected,
         Explanation = "explanation", Translation = null,
     };
 
@@ -143,6 +143,22 @@ public class ReviewStoreTests
         Assert.Equal(new ReviewAddResult(0, 0, 1), sameDay);
         Assert.Equal(new ReviewAddResult(0, 1, 0), nextDay);
         Assert.Equal(2, Assert.Single(entries).Count);
+    }
+
+    [Fact]
+    public void Merge_UpdatesExplanationToMatchNewestExample()
+    {
+        var entries = new List<ReviewEntry>();
+        var first = Issue("grammar", "Articles", "x → the x", "restart pod", "restart the pod");
+        first.Explanation = "pod";
+        var second = Issue("grammar", "Articles", "x → the x", "check cluster", "check the cluster");
+        second.Explanation = "cluster";
+        ReviewStore.Merge(entries, [first], T0);
+        ReviewStore.Merge(entries, [second], T0.AddDays(1));
+
+        var entry = Assert.Single(entries);
+        Assert.Equal("check cluster", entry.Examples[0].Original);
+        Assert.Equal("cluster", entry.Explanation);
     }
 
     [Fact]
@@ -225,8 +241,10 @@ public class ReviewStoreTests
 
             Assert.Equal(2, store.Load().Count);
             var md = await File.ReadAllTextAsync(store.MarkdownFile);
-            Assert.Contains("## 🔁 Today's review (2)", md);
-            Assert.Contains("### Articles (⚠️ 2×)", md);
+            Assert.DoesNotContain("Today's review", md);
+            Assert.Contains($"# {ReviewLabels.Title}", md);
+            Assert.Contains($"## {ReviewLabels.Grammar}", md);
+            Assert.Contains("### Articles · 冠词 (2×)", md);
             Assert.Contains("❌ check cluster → ✅ check **the** cluster (×2)", md);
             Assert.Contains("### Asking for help (1×)", md);
         }
@@ -237,8 +255,43 @@ public class ReviewStoreTests
     }
 }
 
+public class AppPathsTests
+{
+    [Fact]
+    public void DefaultReviewDir_IsRepoDataFolderWhenRunningFromCheckout()
+    {
+        var dir = new DirectoryInfo(AppPaths.DefaultReviewDir);
+
+        Assert.Equal("data", dir.Name);
+        Assert.True(File.Exists(Path.Combine(dir.Parent!.FullName, "Jolish.slnx")));
+    }
+}
+
 public class ReviewMarkdownTests
 {
+    [Fact]
+    public void EveryGrammarTagHasAChineseName() =>
+        Assert.All(Prompts.GrammarTags, t => Assert.True(ReviewLabels.GrammarTagsZh.ContainsKey(t), t));
+
+    [Fact]
+    public void ScenarioHeading_KeepsTheFirstChineseName()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero);
+        PolishIssue Help(string original, string zh) => new()
+        {
+            Type = "expression", Tag = "Asking for help", TagZh = zh, Pattern = original + " → x",
+            Original = original, Corrected = "Could you take a look", Explanation = "e", Translation = null,
+        };
+        var entries = new List<ReviewEntry>();
+        ReviewStore.Merge(entries, [Help("Can you help to check", "请求帮助")], t0);
+        ReviewStore.Merge(entries, [Help("Please help me review", "求助")], t0.AddDays(1));
+
+        var md = ReviewMarkdown.Render(entries, t0.AddDays(1));
+
+        Assert.Contains($"## {ReviewLabels.Expressions}", md);
+        Assert.Contains("### Asking for help · 请求帮助 (2×)", md);
+    }
+
     [Fact]
     public void HighlightChanges_BoldsInsertedPhrasesWithSpacesOutsideMarkers() =>
         Assert.Equal("**Could** you **take a look at** it",
@@ -246,18 +299,5 @@ public class ReviewMarkdownTests
 
     [Fact]
     public void Escape_NeutralizesMarkdownInUserText() =>
-        Assert.Equal(@"use \`kubectl\` \*now\*", ReviewMarkdown.Escape("use `kubectl` *now*"));
-
-    [Fact]
-    public void PickDaily_IsStableWithinADay()
-    {
-        var now = new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero);
-        var entries = Enumerable.Range(0, 30).Select(i => new ReviewEntry { Pattern = $"p{i}", Count = i % 4 + 1, LastSeen = now.AddDays(-i) }).ToList();
-
-        var morning = ReviewMarkdown.PickDaily(entries, now, 10);
-        var evening = ReviewMarkdown.PickDaily(entries, now.AddHours(10), 10);
-
-        Assert.Equal(10, morning.Count);
-        Assert.Equal(morning.Select(e => e.Pattern), evening.Select(e => e.Pattern));
-    }
+        Assert.Equal(@"use \`kubectl\` \*now\* \~\~", ReviewMarkdown.Escape("use `kubectl` *now* ~~"));
 }

@@ -42,7 +42,7 @@
                     <TextBox x:Name="ReviewDirBox" />
                 </DockPanel>
                 <TextBlock Style="{StaticResource Hint}"
-                           Text="Contains review.jsonl (data) and EnglishReview.md (generated). It includes your original work sentences; don't put it in a personal cloud drive." />
+                           Text="Contains review.jsonl (data) and review.md (generated). Defaults to the data folder of the Jolish repo, which is git-ignored. It includes your original work sentences; keep it off cloud drives and never commit it." />
 
                 <CheckBox x:Name="StartupBox" Content="Start with Windows" Margin="0,14,0,0" />
 

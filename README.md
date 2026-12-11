@@ -13,7 +13,7 @@ Powered by the official [GitHub Copilot SDK](https://github.com/microsoft/copilo
 - **English → Chinese**: a streamed translation; technical terms stay in English.
 - **Polish & Review** (English only, on demand): a polished version with changes highlighted, and a list of issues (grammar, unnatural expressions, sentences worth reusing) explained in Chinese. Pick the ones you want and click **Save**.
 - **Ask** (`Ctrl+Alt+W`): a chat window to ask how to write something in English, with follow-ups to refine the answer.
-- **Review book**: a markdown file grouped by grammar category and workplace scenario, with repeated mistakes counted and a rotating "Today's review" list.
+- **Review book**: a markdown file grouped by grammar category and workplace scenario, with repeated mistakes counted.
 - Light / Dark theme (follows Windows by default), tray icon, start with Windows.
 
 ## Requirements
@@ -38,7 +38,7 @@ The tray menu item **Copy sign-in command** copies the same command.
 
 ### 2. Build and run
 
-Double-click **`build.cmd`**. It stops any running Jolish, builds a Release version into `publish\`, and starts it.
+Double-click **`start.cmd`**. It stops any running Jolish, builds a Release version into `publish\`, and starts it.
 
 Or from a terminal:
 
@@ -65,7 +65,7 @@ Saved in `%APPDATA%\Jolish\settings.json`:
 | Model | Any model your account can use; a cheap, fast one is plenty. Usage is billed per token as GitHub AI Credits. |
 | Hotkeys | Translate (`Ctrl+Alt+Q`) and Ask (`Ctrl+Alt+W`). Must include Ctrl, Alt or Win, and be different. |
 | Theme | System / Light / Dark. |
-| Review book folder | Defaults to `Documents\EnglishReview`. |
+| Review book folder | Defaults to `data\` in the Jolish repo (git-ignored), or `%LOCALAPPDATA%\Jolish\data` when run from elsewhere. |
 | Start with Windows | |
 | Prompt templates | Advanced; leave as-is to keep getting improved defaults. |
 
@@ -74,12 +74,12 @@ Saved in `%APPDATA%\Jolish\settings.json`:
 ```
 EnglishReview\
 ├── review.jsonl       source of truth, one entry per line
-└── EnglishReview.md   regenerated after every save — don't edit it
+└── review.md          regenerated after every save — don't edit it
 ```
 
 - The model only analyzes the text; Jolish merges, deduplicates and renders the markdown itself.
 - A repeated mistake increases its count once per day, so re-polishing a draft doesn't inflate it.
-- Entries keep your original sentences. If they contain work content, keep the folder off personal cloud drives.
+- Entries keep your original sentences. The default `data\` folder is git-ignored — this repo is public, so never commit it, and keep it off cloud drives.
 
 ## Privacy
 

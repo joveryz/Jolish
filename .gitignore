@@ -3,6 +3,9 @@
 ##
 ## Get latest from `dotnet new gitignore`
 
+# Jolish review book: contains original work sentences; this repo is public, never commit it.
+/data/
+
 # dotenv files
 .env
 

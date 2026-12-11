@@ -24,6 +24,8 @@ internal sealed class PolishIssue
     /// <summary>grammar | expression | sentence</summary>
     public required string Type { get; set; }
     public required string Tag { get; set; }
+    /// <summary>Chinese name of a scenario tag (null for grammar, whose names are fixed).</summary>
+    public required string? TagZh { get; set; }
     public required string Pattern { get; set; }
     public required string Original { get; set; }
     public required string Corrected { get; set; }

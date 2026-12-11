@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Windows;
-using System.Windows.Threading;
 using Jolish.Core;
 using Jolish.Services;
 using Jolish.UI;
@@ -18,7 +17,6 @@ public partial class App : Application
     private PopupWindow? _popup;
     private bool _readingSelection;
     private bool _paused;
-    private DispatcherTimer? _dailyTimer;
 
     internal static new App Current => (App)Application.Current;
 
@@ -66,26 +64,14 @@ public partial class App : Application
             }
         }
 
-        // Regenerate the review book once a day so "Today's review" rotates even on days without new entries.
+        // Re-render on startup so the markdown picks up layout changes from app updates.
         _ = Review.RenderAsync(DateTimeOffset.Now);
-        _dailyTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(1) };
-        var lastDay = DateTime.Today;
-        _dailyTimer.Tick += (_, _) =>
-        {
-            if (DateTime.Today != lastDay)
-            {
-                lastDay = DateTime.Today;
-                _ = Review.RenderAsync(DateTimeOffset.Now);
-            }
-        };
-        _dailyTimer.Start();
 
         _ = ConnectAsync();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
-        _dailyTimer?.Stop();
         ThemeManager.Shutdown();
         _hotkey?.Dispose();
         _tray?.Dispose();

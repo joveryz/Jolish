@@ -82,13 +82,14 @@ A second hotkey, default `Ctrl+Alt+W` (configurable; also tray → Ask…), open
 ### 4.1 Storage
 
 ```
-<Documents>\EnglishReview\      (configurable in Settings)
+<repo>\data\            (configurable in Settings; git-ignored)
 ├── review.jsonl        ← raw data, one issue per line; the single source of truth
-└── EnglishReview.md    ← fully regenerated from the jsonl after every change
+└── review.md           ← fully regenerated from the jsonl after every change
 ```
 
-- Example sentences are **not anonymized**; the original sentences are kept. Because they contain work content, keep the folder off personal cloud drives and personal GitHub.
-- Note: on this machine `Documents` is redirected to the company OneDrive (`OneDrive - Microsoft`), so the default folder syncs there. That is the compliant option for viewing on a phone later; change the folder in Settings if it should stay local only.
+- Default location: the `data\` folder of the Jolish repo, found by walking up from the exe to `Jolish.slnx` (works for both `bin\` and `publish\`). Outside a checkout it falls back to `%LOCALAPPDATA%\Jolish\data`.
+- The repo is **public**, so `/data/` is in `.gitignore` and must never be committed.
+- Example sentences are **not anonymized**; the original sentences are kept. Because they contain work content, keep the folder off cloud drives and GitHub.
 - Deduplication: an issue matches an existing entry by `(type, pattern)`; as a fallback (the model doesn't always phrase patterns identically) by the same mistaken fragment — `(type, tag, original)` for grammar/expression, and the original sentence (either one containing the other) for sentences. On a match: put the new example first in `examples` (keep at most 2) — no new entry.
 - `count` = **number of distinct days** the mistake was seen. Re-polishing a draft on the same day never inflates it (the popup reports those as "already saved").
 - If any line in `review.jsonl` fails to parse, writing is refused so a rewrite can never silently drop data.
@@ -99,14 +100,14 @@ A second hotkey, default `Ctrl+Alt+W` (configurable; also tray → Ask…), open
 ① AI (one request): original text + grammar categories + existing scenario tags + existing patterns
    → JSON { polished, issues[] } (only the new issues from this text)
 ② App: read review.jsonl → dedupe / merge by (type, pattern) → write back
-③ App: render all entries from a template → overwrite EnglishReview.md
+③ App: render all entries from a template → overwrite review.md
 ```
 
 - **The AI never edits the markdown**: otherwise token cost grows with the file, and entries could be dropped or altered silently.
 - **Grammar tags come from a fixed list** (in the prompt; the AI must pick one; anything else becomes `Other`): Articles, Tenses, Prepositions, Subject-verb agreement, Singular/plural, Transitive/intransitive verbs, Verb forms, Clauses, Word order, Conjunctions, Spelling, Punctuation, Other.
 - **Scenario tags** are open-ended English labels (e.g. Starting a discussion, Status update, Asking for help). Each request includes the existing scenario tags and asks the AI to reuse one when it fits.
 - **`pattern`** is written by the AI as a generalized rule (e.g. `discuss about x → discuss x`) and is the primary dedupe key. Each request includes up to 150 existing patterns (most frequent first) and asks the AI to copy one verbatim when it is the same kind of mistake.
-- The top of `EnglishReview.md` says "Generated — do not edit"; edit `review.jsonl` instead.
+- The top of `review.md` says "Generated — do not edit"; edit `review.jsonl` instead.
 - Possible later: a manual [Tidy up] button that asks the AI to merge similar tags in one go (not in the MVP).
 
 ### 4.3 Issue data shape
@@ -116,6 +117,7 @@ A second hotkey, default `Ctrl+Alt+W` (configurable; also tray → Ask…), open
   "id": "…",
   "type": "expression | sentence | grammar",
   "tag": "Starting a discussion | Articles | …",
+  "tagZh": "发起讨论 (scenario tags only; grammar uses fixed names)",
   "pattern": "discuss about x → discuss x",
   "examples": [
     { "original": "discuss about the config", "corrected": "discuss the config" }
@@ -132,35 +134,33 @@ A second hotkey, default `Ctrl+Alt+W` (configurable; also tray → Ask…), open
 - `sentence`: a whole sentence worth reusing (from the polished text)
 - `grammar`: a grammar mistake; `tag` = grammar category
 
-### 4.4 EnglishReview.md layout
+### 4.4 review.md layout
 
-Optimized for phone screens: short lists, no tables.
+The whole book every time (no daily subset): short lists, no tables.
 
 ```markdown
-# English Review
+# Jolish Review Book · 复习本
 
 86 items · updated 2026-12-10 20:15
 
-## 🔁 Today's review (10)
-- `Grammar · Articles` ❌ restart pod → ✅ restart **the** pod (×7)
-  > 特指某个 pod 时要加 the
-
-## 🗣️ Natural expressions
-### Asking for help (3×)
+## Natural expressions · 地道表达
+### Asking for help · 请求帮助 (3×)
 - ❌ Can you help to check → ✅ **Could** you **take a look at**
 
-## ✍️ Sentences to reuse
-- `Sentence · Heads-up` **Just a heads-up that the deployment is delayed to Friday.**
+## Sentences to reuse · 好句子
+- `Heads-up · 提前告知` **Just a heads-up that the deployment is delayed to Friday.**
   > 提前说一声，部署推迟到周五。
 
-## 📐 Grammar
-### Articles (⚠️ 7×)
+## Grammar · 语法
+### Articles · 冠词 (7×)
 - ❌ restart pod → ✅ restart **the** pod (×7)
   > 特指某个 pod 时要加 the
 ```
 
 - Expressions are grouped by **scenario**, grammar by **category**, both sorted by total `count` (most frequent first).
-- Today's review: 10 items picked once per calendar day, weighted toward recent (`lastSeen`) and repeated (`count`) mistakes.
+- Headings are bilingual (English · Chinese). Grammar categories use fixed Chinese names (`ReviewLabels`); scenario tags use the Chinese name the model returned the first time (`tagZh`).
+- Emoji only mark wrong / right (`❌ wrong → ✅ right`, inserted words in bold); headings and counts have none.
+- The markdown is re-rendered on every save and on app startup (so layout changes apply to existing data).
 
 ## 5. Settings
 
@@ -182,7 +182,7 @@ Tray → Settings, saved to `%APPDATA%\Jolish\settings.json`:
 | `LanguageDetector` | Chinese vs. English by CJK share in word-equivalents |
 | `CopilotService` | One long-lived `CopilotClient` (`Mode = Empty`, in-process runtime, data in `%LOCALAPPDATA%\Jolish\copilot`, separate from the CLI's `~/.copilot`). A fresh session per request (system prompt `Replace`, `AvailableTools = []`), deleted afterwards, so tokens never accumulate. English → Chinese is streamed; Chinese → English and polishing use the SDK's structured output (`SendAndWaitAsync<T>`, strict JSON schema). The Ask window keeps one `ChatSession` per conversation and deletes it on New chat / close |
 | `AskWindow` | Multi-turn Ask chat |
-| `ReviewStore` / `ReviewMarkdown` | Read/write `review.jsonl`, dedupe, regenerate `EnglishReview.md` |
+| `ReviewStore` / `ReviewMarkdown` | Read/write `review.jsonl`, dedupe, regenerate `review.md` |
 | `PopupWindow` | Borderless popup, diff rendering, copy buttons |
 | `ThemeManager` | Sets WPF Fluent `Application.ThemeMode` for standard controls and swaps the app palette (`UI/Themes/Light.xaml`, `Dark.xaml`); follows the Windows theme via `SystemEvents.UserPreferenceChanged` |
 | `TrayIcon` / `SettingsWindow` | Tray menu (Open review book / Settings / Pause / Reconnect / Copy sign-in command / Exit) and settings UI |
@@ -194,7 +194,7 @@ Tray → Settings, saved to `%APPDATA%\Jolish\settings.json`:
 
 ## 7. Out of MVP scope
 
-- Viewing on a phone (candidates: company OneDrive + .md/.html, or an Anki export; decide after trying the local markdown)
+- Viewing on a phone — postponed. The repo is public, so it can't go through this repo; options are a separate private data repo or an anonymized export
 - Replacing the original text, a floating icon on selection, OCR, cloud hosting, other platforms
 
 ## 8. Development and running

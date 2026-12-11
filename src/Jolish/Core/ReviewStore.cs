@@ -9,6 +9,7 @@ internal sealed class ReviewEntry
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Type { get; set; } = IssueTypes.Expression;
     public string Tag { get; set; } = "";
+    public string? TagZh { get; set; }
     public string Pattern { get; set; } = "";
     public List<ReviewExample> Examples { get; set; } = [];
     public string Explanation { get; set; } = "";
@@ -26,14 +27,14 @@ internal readonly record struct ReviewAddResult(int Added, int Repeated, int Alr
 internal sealed record PolishContext(IReadOnlyList<string> ScenarioTags, IReadOnlyList<string> KnownPatterns);
 
 /// <summary>
-/// review.jsonl is the single source of truth; EnglishReview.md is fully regenerated from it on every change.
+/// review.jsonl is the single source of truth; review.md is fully regenerated from it on every change.
 /// </summary>
 internal sealed partial class ReviewStore(string directory)
 {
     public const int MaxExamples = 2;
     public const int MaxKnownPatterns = 150;
     public const string DataFileName = "review.jsonl";
-    public const string MarkdownFileName = "EnglishReview.md";
+    public const string MarkdownFileName = "review.md";
 
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
@@ -126,7 +127,7 @@ internal sealed partial class ReviewStore(string directory)
         }
     }
 
-    /// <summary>Regenerates the markdown (e.g. so "Today's review" rotates daily) without changing data.</summary>
+    /// <summary>Regenerates the markdown (e.g. after an app update changes the layout) without changing data.</summary>
     public async Task RenderAsync(DateTimeOffset now)
     {
         await Gate.WaitAsync();
@@ -179,6 +180,7 @@ internal sealed partial class ReviewStore(string directory)
             {
                 Type = type,
                 Tag = NormalizeTag(type, issue.Tag),
+                TagZh = type == IssueTypes.Grammar || string.IsNullOrWhiteSpace(issue.TagZh) ? null : issue.TagZh.Trim(),
                 Pattern = pattern,
                 Examples = [new ReviewExample(original, corrected)],
                 Explanation = issue.Explanation.Trim(),
@@ -227,7 +229,13 @@ internal sealed partial class ReviewStore(string directory)
             }
 
             existing.LastSeen = now;
+            existing.TagZh ??= candidate.TagZh;
             existing.Translation = candidate.Translation ?? existing.Translation;
+            // Keep the explanation in step with the example shown first.
+            if (candidate.Explanation.Length > 0)
+            {
+                existing.Explanation = candidate.Explanation;
+            }
             existing.Examples.RemoveAll(e => Normalize(e.Original) == Normalize(original));
             existing.Examples.Insert(0, candidate.Examples[0]);
             if (existing.Examples.Count > MaxExamples)
