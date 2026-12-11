@@ -25,6 +25,9 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 mv "$STAGE"/* "$APP/Contents/MacOS/"
 rmdir "$STAGE"
+# The Copilot runtime's plugins (browser-use, computer-use, ...) are CLI features Jolish never loads (it runs with no
+# tools). One of them is a plain folder named ".plugin", which codesign takes for a nested bundle and rejects.
+rm -rf "$APP/Contents/MacOS/runtimes/$RID/native/plugins"
 cp src/Jolish.Desktop/Assets/jolish.icns "$APP/Contents/Resources/"
 
 # LSUIElement: menu-bar app, no Dock icon.
