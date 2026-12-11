@@ -197,6 +197,7 @@ publish-mac/
 # Jolish.Screenshots output (shows local paths and settings)
 /screenshots/
 screenshots-win/
+screenshots-mac/
 
 # Publish Web Output
 *.[Pp]ublish.xml

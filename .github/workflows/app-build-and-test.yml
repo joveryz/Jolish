@@ -54,6 +54,20 @@ jobs:
           path: publish-win
           retention-days: 7
 
+      # Runs even if packaging failed. < NUL: the script pauses on failure, which would otherwise wait for a key press
+      - name: Generate Screenshots
+        if: ${{ !cancelled() }}
+        shell: cmd
+        run: gen-screenshots-win.cmd --no-ai < NUL
+
+      - name: Upload Screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-win
+          path: screenshots-win
+          retention-days: 7
+
   build-macos:
     runs-on: macos-latest
 
@@ -81,4 +95,17 @@ jobs:
         with:
           name: jolish-macos-arm64
           path: Jolish-macos-arm64.tar.gz
+          retention-days: 7
+
+      # Runs even if packaging failed
+      - name: Generate Screenshots
+        if: ${{ !cancelled() }}
+        run: ./gen-screenshots-mac.sh --no-ai
+
+      - name: Upload Screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-mac
+          path: screenshots-mac
           retention-days: 7

@@ -93,7 +93,7 @@ dotnet test
 dotnet run --project src\Jolish.Screenshots   # renders every window (Light + Dark) into screenshots\
 ```
 
-`Jolish.Screenshots` renders the windows off screen (Avalonia.Headless) with a sample review book in a temp folder and your settings (never saved). The Popup and Ask windows call Copilot (about 1–3 AI credits); add `--no-ai` to skip them, `--out DIR` to change the folder. On Windows, double-click **`gen-screenshots-win.cmd`** to render into `screenshots-win\`.
+`Jolish.Screenshots` renders the windows off screen (Avalonia.Headless) with a sample review book in a temp folder and your settings (never saved). The Popup and Ask windows call Copilot (about 1–3 AI credits); add `--no-ai` to skip them, `--out DIR` to change the folder. On Windows, double-click **`gen-screenshots-win.cmd`** to render into `screenshots-win\`; on macOS, run `./gen-screenshots-mac.sh` (into `screenshots-mac/`). CI renders both (`--no-ai`) and uploads them as the `screenshots-win` / `screenshots-mac` artifacts, so you can see the macOS look without a Mac.
 
 | Path | Contents |
 |---|---|
