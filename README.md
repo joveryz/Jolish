@@ -1,0 +1,104 @@
+# Jolish 🐈
+
+Select text anywhere on Windows, press a hotkey, and get a translation — plus, for English you wrote, a polished version and a review book of your mistakes to go over every day.
+
+Named after JoJo the cat: **Jo** + English / polish.
+
+Powered by the official [GitHub Copilot SDK](https://github.com/microsoft/copilot-sdk), so it runs on your existing Copilot subscription.
+
+## Features
+
+- **One hotkey** (`Ctrl+Alt+Q` by default) works in any app; the result pops up next to the cursor.
+- **Chinese → English**: three versions in different tones — Formal, Casual, Concise.
+- **English → Chinese**: a streamed translation; technical terms stay in English.
+- **Polish & Review** (English only, on demand): a polished version with changes highlighted, and a list of issues (grammar, unnatural expressions, sentences worth reusing) explained in Chinese. Pick the ones you want and click **Save**.
+- **Review book**: a markdown file grouped by grammar category and workplace scenario, with repeated mistakes counted and a rotating "Today's review" list.
+- Light / Dark theme (follows Windows by default), tray icon, start with Windows.
+
+## Requirements
+
+- Windows 10/11
+- [.NET SDK](https://dotnet.microsoft.com/download) 10 or later (the one installed with Visual Studio works)
+- A GitHub Copilot subscription and the GitHub Copilot CLI (`copilot`) on your `PATH` — needed once to sign in
+
+## Getting started
+
+### 1. Sign in (once)
+
+Jolish keeps its Copilot credentials in its own folder, separate from your regular Copilot CLI sign-in. Run this in PowerShell and complete the browser sign-in:
+
+```powershell
+$env:COPILOT_HOME="$env:LOCALAPPDATA\Jolish\copilot"; $env:COPILOT_DISABLE_KEYTAR="1"; copilot login
+```
+
+The tray menu item **Copy sign-in command** copies the same command.
+
+> The SDK's isolated mode doesn't use the system keychain, so the token is stored as a file under `%LOCALAPPDATA%\Jolish\copilot`, readable only by your Windows user. Don't sync or copy that folder.
+
+### 2. Build and run
+
+Double-click **`build.cmd`**. It stops any running Jolish, builds a Release version into `publish\`, and starts it.
+
+Or from a terminal:
+
+```powershell
+dotnet run --project src\Jolish
+```
+
+### 3. Use it
+
+1. Select text in any app.
+2. Press `Ctrl+Alt+Q`.
+3. For your own English, click **Polish & Review**, keep the issues you want checked, and click **Save**.
+
+Right-click the tray cat for **Open review book**, **Settings…**, **Pause hotkey**, **Reconnect to Copilot** and **Exit**.
+
+## Settings
+
+Saved in `%APPDATA%\Jolish\settings.json`:
+
+| Setting | Notes |
+|---|---|
+| Model | Any model your account can use; a cheap, fast one is plenty. Usage is billed per token as GitHub AI Credits. |
+| Hotkey | Must include Ctrl, Alt or Win. |
+| Theme | System / Light / Dark. |
+| Review book folder | Defaults to `Documents\EnglishReview`. |
+| Start with Windows | |
+| Prompt templates | Advanced; leave as-is to keep getting improved defaults. |
+
+## Review book
+
+```
+EnglishReview\
+├── review.jsonl       source of truth, one entry per line
+└── EnglishReview.md   regenerated after every save — don't edit it
+```
+
+- The model only analyzes the text; Jolish merges, deduplicates and renders the markdown itself.
+- A repeated mistake increases its count once per day, so re-polishing a draft doesn't inflate it.
+- Entries keep your original sentences. If they contain work content, keep the folder off personal cloud drives.
+
+## Privacy
+
+- Selected text is sent to GitHub Copilot only when you press the hotkey.
+- The log (`%LOCALAPPDATA%\Jolish\jolish.log`) records errors only — never selected text or model output.
+- At most 4,000 characters are sent per request.
+
+## Development
+
+```powershell
+dotnet build
+dotnet test
+```
+
+| Path | Contents |
+|---|---|
+| `src/Jolish/Core` | Settings, prompts, language detection, word diff, review book |
+| `src/Jolish/Services` | Copilot SDK client, global hotkey, selection reading |
+| `src/Jolish/UI` | Popup, settings window, tray icon, themes |
+| `tests/Jolish.Tests` | Unit tests |
+| `PLAN.md` | Design notes and decisions |
+
+## Credits
+
+The cat icon is the "Cat" emoji from [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft, MIT license (see `src/Jolish/Assets/fluentui-emoji-LICENSE.txt`).
