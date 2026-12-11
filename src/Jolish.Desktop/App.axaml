@@ -25,58 +25,22 @@
                     <SolidColorBrush x:Key="Jolish.InsertText" Color="#15803D" />
                     <SolidColorBrush x:Key="Jolish.InsertBackground" Color="#DCFCE7" />
 
-                    <!-- Fluent control overrides, Windows 11 style: light fill, hairline border with a darker bottom edge
-                         (flipped absolute gradients color the bottom 1 or 2 DIPs), accent bottom edge on focus. -->
-                    <SolidColorBrush x:Key="TextControlBackground" Color="#FDFDFD" />
-                    <SolidColorBrush x:Key="ComboBoxBackground" Color="#FDFDFD" />
-                    <SolidColorBrush x:Key="ButtonBackground" Color="#FDFDFD" />
-                    <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#FDFDFD" />
-                    <SolidColorBrush x:Key="ExpanderContentBackground" Color="#FDFDFD" />
-                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#F5F5F7" />
-                    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#F5F5F7" />
-                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#F5F5F7" />
-                    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#F5F5F7" />
+                    <!-- Fluent overrides: softer borders and fills that match the palette (inputs, combo boxes, expanders). -->
+                    <SolidColorBrush x:Key="TextControlBackground" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="ExpanderContentBackground" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#F7F7F9" />
+                    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#F7F7F9" />
+                    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#F7F7F9" />
                     <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#F0F0F3" />
-                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#E2E2E6" />
-                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#E2E2E6" />
-                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#E2E2E6" />
-                    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#E2E2E6" />
-                    <LinearGradientBrush x:Key="TextControlBorderBrush" StartPoint="0,0" EndPoint="0,1" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#8A8A90" />
-                        <GradientStop Offset="1" Color="#E2E2E6" />
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="TextControlBorderBrushPointerOver" StartPoint="0,0" EndPoint="0,1" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#8A8A90" />
-                        <GradientStop Offset="1" Color="#E2E2E6" />
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="TextControlBorderBrushFocused" StartPoint="0,0" EndPoint="0,2" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#6A4BD8" />
-                        <GradientStop Offset="1" Color="#E2E2E6" />
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="ComboBoxBorderBrush" StartPoint="0,0" EndPoint="0,1" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#CDCDD3" />
-                        <GradientStop Offset="1" Color="#E2E2E6" />
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="ComboBoxBorderBrushPointerOver" StartPoint="0,0" EndPoint="0,1" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#CDCDD3" />
-                        <GradientStop Offset="1" Color="#E2E2E6" />
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="ButtonBorderBrush" StartPoint="0,0" EndPoint="0,1" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#CDCDD3" />
-                        <GradientStop Offset="1" Color="#E2E2E6" />
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="ButtonBorderBrushPointerOver" StartPoint="0,0" EndPoint="0,1" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#CDCDD3" />
-                        <GradientStop Offset="1" Color="#E2E2E6" />
-                    </LinearGradientBrush>
+                    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#CFCFD5" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#CFCFD5" />
+                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#CFCFD5" />
+                    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#CFCFD5" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#A8A8AE" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#A8A8AE" />
+                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#A8A8AE" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
                     <SolidColorBrush x:Key="Jolish.Surface" Color="#232328" />
@@ -96,61 +60,25 @@
                     <SolidColorBrush x:Key="Jolish.DeleteBackground" Color="#4C1D1D" />
                     <SolidColorBrush x:Key="Jolish.InsertText" Color="#86EFAC" />
                     <SolidColorBrush x:Key="Jolish.InsertBackground" Color="#14361F" />
+
                     <SolidColorBrush x:Key="TextControlBackground" Color="#2D2D33" />
                     <SolidColorBrush x:Key="ComboBoxBackground" Color="#2D2D33" />
-                    <SolidColorBrush x:Key="ButtonBackground" Color="#2D2D33" />
                     <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="#2D2D33" />
                     <SolidColorBrush x:Key="ExpanderContentBackground" Color="#2D2D33" />
                     <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#35353C" />
                     <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#35353C" />
-                    <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#35353C" />
                     <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="#35353C" />
                     <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#1F1F24" />
-                    <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#2A2A30" />
-                    <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#45454D" />
-                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#45454D" />
-                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#45454D" />
-                    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#45454D" />
-                    <LinearGradientBrush x:Key="TextControlBorderBrush" StartPoint="0,0" EndPoint="0,1" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#9A9AA2" />
-                        <GradientStop Offset="1" Color="#45454D" />
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="TextControlBorderBrushPointerOver" StartPoint="0,0" EndPoint="0,1" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#9A9AA2" />
-                        <GradientStop Offset="1" Color="#45454D" />
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="TextControlBorderBrushFocused" StartPoint="0,0" EndPoint="0,2" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#7C5CFA" />
-                        <GradientStop Offset="1" Color="#45454D" />
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="ComboBoxBorderBrush" StartPoint="0,0" EndPoint="0,1" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#3A3A41" />
-                        <GradientStop Offset="1" Color="#45454D" />
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="ComboBoxBorderBrushPointerOver" StartPoint="0,0" EndPoint="0,1" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#3A3A41" />
-                        <GradientStop Offset="1" Color="#45454D" />
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="ButtonBorderBrush" StartPoint="0,0" EndPoint="0,1" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#3A3A41" />
-                        <GradientStop Offset="1" Color="#45454D" />
-                    </LinearGradientBrush>
-                    <LinearGradientBrush x:Key="ButtonBorderBrushPointerOver" StartPoint="0,0" EndPoint="0,1" TransformOrigin="50%,50%">
-                        <LinearGradientBrush.Transform><ScaleTransform ScaleY="-1" /></LinearGradientBrush.Transform>
-                        <GradientStop Offset="1" Color="#3A3A41" />
-                        <GradientStop Offset="1" Color="#45454D" />
-                    </LinearGradientBrush>
+                    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#4A4A52" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#4A4A52" />
+                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="#4A4A52" />
+                    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="#4A4A52" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#5E5E66" />
+                    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#5E5E66" />
+                    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#5E5E66" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
             <FontFamily x:Key="UiFont">Segoe UI, PingFang SC, Microsoft YaHei UI, sans-serif</FontFamily>
-            <Thickness x:Key="TextControlBorderThemeThicknessFocused">1,1,1,2</Thickness>
-            <x:Double x:Key="ExpanderMinHeight">38</x:Double>
         </ResourceDictionary>
     </Application.Resources>
 
