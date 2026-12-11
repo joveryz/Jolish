@@ -1,0 +1,50 @@
+<Window x:Class="Jolish.UI.PopupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Jolish"
+        Width="480"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        FontFamily="{StaticResource UiFont}"
+        FontSize="14"
+        Foreground="{DynamicResource Jolish.Text}">
+    <Border Margin="10" Background="{DynamicResource Jolish.Surface}" CornerRadius="8"
+            BorderBrush="{DynamicResource Jolish.Hairline}" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="14" ShadowDepth="2" Opacity="0.3" />
+        </Border.Effect>
+        <DockPanel>
+            <Border DockPanel.Dock="Top" Background="{DynamicResource Jolish.Header}" CornerRadius="8,8,0,0" Padding="12,6,6,6"
+                    MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <ToggleButton x:Name="PinButton" Content="📌" ToolTip="Pin (keep open when focus moves away)" Style="{StaticResource FlatButton}" />
+                        <Button Content="✕" ToolTip="Close (Esc)" Click="Close_Click" Style="{StaticResource FlatButton}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Image Source="/Jolish;component/Assets/cat.png" Width="20" Height="20" Margin="0,0,6,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <TextBlock x:Name="TitleText" FontWeight="SemiBold" VerticalAlignment="Center" Text="Jolish" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <ScrollViewer MaxHeight="620" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="14,8,14,14">
+                    <Expander x:Name="SourceExpander" FontSize="12" Foreground="{DynamicResource Jolish.Muted}">
+                        <Expander.Header>
+                            <TextBlock Text="Original" Foreground="{DynamicResource Jolish.Muted}" />
+                        </Expander.Header>
+                        <TextBox x:Name="SourceText" Style="{StaticResource ResultText}" Foreground="{DynamicResource Jolish.Muted}" FontSize="13" Margin="0,4,0,0" />
+                    </Expander>
+                    <TextBlock x:Name="TruncatedNote" Visibility="Collapsed" Foreground="{DynamicResource Jolish.Warning}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <StackPanel x:Name="ResultPanel" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>

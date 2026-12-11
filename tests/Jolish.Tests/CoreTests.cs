@@ -1,0 +1,241 @@
+using Jolish.Core;
+using Jolish.Services;
+using System.IO;
+
+namespace Jolish.Tests;
+
+public class LanguageDetectorTests
+{
+    [Theory]
+    [InlineData("We need to discuss the ingress config.", false)]
+    [InlineData("我们需要讨论一下配置。", true)]
+    [InlineData("我们需要 discuss 一下 the ingress config", true)]
+    [InlineData("部署 pipeline 失败了", true)]
+    [InlineData("Please check the 部署 status of the cluster before Friday.", false)]
+    public void Detect_UsesWordEquivalentRatio(string text, bool expectChinese) =>
+        Assert.Equal(expectChinese ? TextLanguage.Chinese : TextLanguage.English, LanguageDetector.Detect(text));
+}
+
+public class WordDiffTests
+{
+    [Fact]
+    public void Compute_MarksRemovedAndAddedWords()
+    {
+        var parts = WordDiff.Compute("We need to discuss about the config", "We need to discuss the config");
+
+        Assert.Equal("We need to discuss about the config", string.Concat(parts.Where(p => p.Op != DiffOp.Insert).Select(p => p.Text)));
+        Assert.Equal("We need to discuss the config", string.Concat(parts.Where(p => p.Op != DiffOp.Delete).Select(p => p.Text)));
+        Assert.Contains(parts, p => p.Op == DiffOp.Delete && p.Text == "about ");
+        Assert.DoesNotContain(parts, p => p.Op == DiffOp.Insert);
+    }
+
+    [Fact]
+    public void Compute_KeepsPhraseReplacementAsOneBlock()
+    {
+        var parts = WordDiff.Compute("please help to check it", "please take a look at it");
+
+        Assert.Equal(
+            [new(DiffOp.Equal, "please "), new(DiffOp.Delete, "help to check "), new(DiffOp.Insert, "take a look at "), new(DiffOp.Equal, "it")],
+            parts);
+    }
+}
+
+public class HotkeyGestureTests
+{
+    [Theory]
+    [InlineData("Ctrl+Alt+T", "Ctrl+Alt+T")]
+    [InlineData("alt + shift + 1", "Alt+Shift+1")]
+    public void TryParse_RoundTrips(string input, string expected)
+    {
+        Assert.True(HotkeyGesture.TryParse(input, out var g));
+        Assert.Equal(expected, g.ToString());
+    }
+
+    [Theory]
+    [InlineData("T")]
+    [InlineData("Shift+T")]
+    [InlineData("Ctrl+Alt")]
+    [InlineData("Ctrl+T+Y")]
+    public void TryParse_RejectsUnsafeOrInvalid(string input) =>
+        Assert.False(HotkeyGesture.TryParse(input, out _));
+}
+
+public class ReviewStoreTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 12, 10, 20, 0, 0, TimeSpan.FromHours(-8));
+
+    private static PolishIssue Issue(string type, string tag, string pattern, string original, string corrected) => new()
+    {
+        Type = type, Tag = tag, Pattern = pattern, Original = original, Corrected = corrected,
+        Explanation = "explanation", Translation = null,
+    };
+
+    [Fact]
+    public void Merge_SamePatternDifferentWording_IncrementsCountAndKeepsTwoNewestExamples()
+    {
+        var entries = new List<ReviewEntry>();
+        ReviewStore.Merge(entries, [Issue("grammar", "Transitive/intransitive verbs", "discuss about x → discuss x", "discuss about the config", "discuss the config")], T0);
+        ReviewStore.Merge(entries, [Issue("Grammar", "Transitive/intransitive verbs", "Discuss about X -> discuss X.", "discuss about the plan", "discuss the plan")], T0.AddDays(1));
+        var result = ReviewStore.Merge(entries, [Issue("grammar", "Transitive/intransitive verbs", "discuss about x → discuss x", "discuss about it", "discuss it")], T0.AddDays(2));
+
+        Assert.Equal(new ReviewAddResult(0, 1, 0), result);
+        var entry = Assert.Single(entries);
+        Assert.Equal(3, entry.Count);
+        Assert.Equal(T0, entry.FirstSeen);
+        Assert.Equal(T0.AddDays(2), entry.LastSeen);
+        Assert.Equal(["discuss about it", "discuss about the plan"], entry.Examples.Select(e => e.Original));
+    }
+
+    [Fact]
+    public void Merge_DriftingPatternForSameFragment_MatchesExistingEntry()
+    {
+        // Real duplicates the model produced for the same mistake in one email.
+        var entries = new List<ReviewEntry>();
+        ReviewStore.Merge(entries,
+        [
+            Issue("grammar", "Tenses", "x will leave → x is leaving", "will leave to join", "is leaving to join"),
+            Issue("grammar", "Spelling", "hand over (noun) → handover", "hand over", "handover"),
+        ], T0);
+
+        var result = ReviewStore.Merge(entries,
+        [
+            Issue("grammar", "Tenses", "will leave → is leaving", "will leave to join", "is leaving to join"),
+            Issue("grammar", "Spelling", "hand over → handover", "Hand over", "handover"),
+        ], T0.AddDays(1));
+
+        Assert.Equal(new ReviewAddResult(0, 2, 0), result);
+        Assert.Equal(2, entries.Count);
+        Assert.All(entries, e => Assert.Equal(2, e.Count));
+    }
+
+    [Fact]
+    public void Merge_CountsDistinctDaysNotRepolishes()
+    {
+        var entries = new List<ReviewEntry>();
+        ReviewStore.Merge(entries, [Issue("grammar", "Articles", "the hr's x → hr's x", "the HR's email", "HR's email")], T0);
+
+        // Re-polishing the same draft later that day; the model quotes a longer fragment this time.
+        var sameDay = ReviewStore.Merge(entries, [Issue("grammar", "Articles", "the hr's x → hr's x", "reply to the HR's email", "reply to HR's email")], T0.AddHours(2));
+        var nextDay = ReviewStore.Merge(entries, [Issue("grammar", "Articles", "the hr's x → hr's x", "the HR's email", "HR's email")], T0.AddDays(1));
+
+        Assert.Equal(new ReviewAddResult(0, 0, 1), sameDay);
+        Assert.Equal(new ReviewAddResult(0, 1, 0), nextDay);
+        Assert.Equal(2, Assert.Single(entries).Count);
+    }
+
+    [Fact]
+    public void Merge_SameOriginalSentence_KeepsOneEntryWithNewestRewrite()
+    {
+        const string original = "So may I reply to the HR's email to confirm 2027-01-11 as my start date?";
+        var entries = new List<ReviewEntry>();
+        ReviewStore.Merge(entries, [Issue("sentence", "Asking for approval", "may i x → would it be okay if i x", original, "Would it be okay if I replied?")], T0);
+        ReviewStore.Merge(entries, [Issue("sentence", "Asking for approval", "so may i x? → is it okay if i x?", original, "Is it okay if I reply?")], T0.AddHours(1));
+
+        var entry = Assert.Single(entries);
+        Assert.Equal(1, entry.Count);
+        Assert.Equal("Is it okay if I reply?", entry.Examples[0].Corrected);
+    }
+
+    [Fact]
+    public void Merge_SentenceQuotedWithinLongerPassage_MatchesExistingEntry()
+    {
+        var entries = new List<ReviewEntry>();
+        ReviewStore.Merge(entries, [Issue("sentence", "Asking for help", "a", "Can you help to check the PR? I have finished it.", "Can you help check the PR? I finished it.")], T0);
+        ReviewStore.Merge(entries, [Issue("sentence", "Asking for help", "b", "Can you help to check the PR?", "Could you take a look at the PR?")], T0.AddHours(1));
+
+        Assert.Single(entries);
+    }
+
+    [Fact]
+    public void Merge_NormalizesTypeAndTagsAndSkipsNoOps()
+    {
+        var entries = new List<ReviewEntry>();
+        var result = ReviewStore.Merge(entries,
+        [
+            Issue("grammar", "articles", "x → the x", "restart pod", "restart the pod"),
+            Issue("grammar", "Gerunds", "to x → x-ing", "avoid to do", "avoid doing"),
+            Issue("weird", "", "", "help to check", "take a look at"),
+            Issue("expression", "asking for help", "can you x → could you x", "can you", "could you"),
+            Issue("expression", "Asking for help", "x → x", "same", "same"),
+        ], T0);
+
+        Assert.Equal(new ReviewAddResult(4, 0, 0), result);
+        Assert.Equal("Articles", entries[0].Tag);
+        Assert.Equal("Other", entries[1].Tag);
+        Assert.Equal(IssueTypes.Expression, entries[2].Type);
+        Assert.Equal("General", entries[2].Tag);
+        Assert.Equal("help to check → take a look at", entries[2].Pattern);
+        Assert.Equal("Asking for help", entries[3].Tag);
+    }
+
+    [Fact]
+    public async Task AddAsync_RefusesToOverwriteMalformedData()
+    {
+        var dir = Directory.CreateTempSubdirectory("jolish-test-").FullName;
+        try
+        {
+            var store = new ReviewStore(dir);
+            await File.WriteAllTextAsync(store.DataFile, "{not json\n");
+
+            await Assert.ThrowsAsync<InvalidDataException>(() =>
+                store.AddAsync([Issue("grammar", "Articles", "x → the x", "a", "the a")], T0));
+            Assert.Equal("{not json\n", await File.ReadAllTextAsync(store.DataFile));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task AddAsync_PersistsAndRendersGroupedMarkdown()
+    {
+        var dir = Directory.CreateTempSubdirectory("jolish-test-").FullName;
+        try
+        {
+            var store = new ReviewStore(dir);
+            await store.AddAsync(
+            [
+                Issue("grammar", "Articles", "x → the x", "restart pod", "restart the pod"),
+                Issue("expression", "Asking for help", "can you help to x → could you take a look at x", "Can you help to check", "Could you take a look at"),
+            ], T0);
+            await store.AddAsync([Issue("grammar", "Articles", "x → the x", "check cluster", "check the cluster")], T0.AddDays(1));
+
+            Assert.Equal(2, store.Load().Count);
+            var md = await File.ReadAllTextAsync(store.MarkdownFile);
+            Assert.Contains("## 🔁 Today's review (2)", md);
+            Assert.Contains("### Articles (⚠️ 2×)", md);
+            Assert.Contains("❌ check cluster → ✅ check **the** cluster (×2)", md);
+            Assert.Contains("### Asking for help (1×)", md);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+}
+
+public class ReviewMarkdownTests
+{
+    [Fact]
+    public void HighlightChanges_BoldsInsertedPhrasesWithSpacesOutsideMarkers() =>
+        Assert.Equal("**Could** you **take a look at** it",
+            ReviewMarkdown.HighlightChanges("Can you help to check it", "Could you take a look at it"));
+
+    [Fact]
+    public void Escape_NeutralizesMarkdownInUserText() =>
+        Assert.Equal(@"use \`kubectl\` \*now\*", ReviewMarkdown.Escape("use `kubectl` *now*"));
+
+    [Fact]
+    public void PickDaily_IsStableWithinADay()
+    {
+        var now = new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero);
+        var entries = Enumerable.Range(0, 30).Select(i => new ReviewEntry { Pattern = $"p{i}", Count = i % 4 + 1, LastSeen = now.AddDays(-i) }).ToList();
+
+        var morning = ReviewMarkdown.PickDaily(entries, now, 10);
+        var evening = ReviewMarkdown.PickDaily(entries, now.AddHours(10), 10);
+
+        Assert.Equal(10, morning.Count);
+        Assert.Equal(morning.Select(e => e.Pattern), evening.Select(e => e.Pattern));
+    }
+}

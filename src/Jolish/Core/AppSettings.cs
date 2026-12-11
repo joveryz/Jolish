@@ -1,0 +1,71 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Jolish.Core;
+
+internal enum AppTheme
+{
+    System,
+    Light,
+    Dark,
+}
+
+internal sealed class AppSettings
+{
+    /// <summary>Model id; null = runtime default.</summary>
+    public string? Model { get; set; }
+
+    public string Hotkey { get; set; } = "Ctrl+Alt+Q";
+
+    public AppTheme Theme { get; set; } = AppTheme.System;
+
+    public string ReviewDirectory { get; set; } = AppPaths.DefaultReviewDir;
+
+    public bool StartWithWindows { get; set; }
+
+    // Prompt overrides; null = use the built-in default so prompt improvements ship with updates.
+    public string? PromptEnToZh { get; set; }
+    public string? PromptZhToEn { get; set; }
+    public string? PromptPolish { get; set; }
+
+    [JsonIgnore] public string EffectiveEnToZh => PromptEnToZh ?? Prompts.EnToZh;
+    [JsonIgnore] public string EffectiveZhToEn => PromptZhToEn ?? Prompts.ZhToEn;
+    [JsonIgnore] public string EffectivePolish => PromptPolish ?? Prompts.Polish;
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(AppPaths.SettingsFile))
+            {
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(AppPaths.SettingsFile), JsonOptions)
+                       ?? new AppSettings();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Failed to load settings; using defaults.", ex);
+        }
+
+        return new AppSettings();
+    }
+
+    public void Save()
+    {
+        Directory.CreateDirectory(AppPaths.RoamingDir);
+        var temp = AppPaths.SettingsFile + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(this, JsonOptions));
+        File.Move(temp, AppPaths.SettingsFile, overwrite: true);
+    }
+
+    public AppSettings Clone() =>
+        JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(this, JsonOptions), JsonOptions)!;
+}
