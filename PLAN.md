@@ -88,7 +88,7 @@ A second hotkey, default `Ctrl+Alt+W` (configurable; also tray → Ask…), open
 └── review.md           ← fully regenerated from the jsonl after every change
 ```
 
-- Default location: find the Jolish checkout by walking up from the exe to `Jolish.slnx` (works for both `bin\` and `publish\`); use the sibling `jolish-data` folder if it exists (the private repo `joveryz/jolish-data`), else the checkout's `data\` folder. Outside a checkout it falls back to `%LOCALAPPDATA%\Jolish\data`.
+- Default location: find the Jolish checkout by walking up from the exe to `Jolish.slnx` (works for both `bin\` and `publish-win\`); use the sibling `jolish-data` folder if it exists (the private repo `joveryz/jolish-data`), else the checkout's `data\` folder. Outside a checkout it falls back to `%LOCALAPPDATA%\Jolish\data`.
 - The Jolish repo is **public**, so `/data/` is in `.gitignore` and must never be committed.
 - **Auto sync** (`ReviewSync`): when the review folder is a git repo, every change schedules `git add review.jsonl review.md` → commit (`chore(review): sync <time>`) → `git push origin HEAD`, 15 s after the last change (batched, in the background, one at a time) and on exit. Git runs with `GIT_TERMINAL_PROMPT=0` and SSH `BatchMode=yes` so it never waits on a hidden prompt; failures are logged and shown once per failure streak.
 - Example sentences are **not anonymized**; the original sentences are kept. Because they contain work content, keep the folder off cloud drives and GitHub.
@@ -232,7 +232,7 @@ Goal: one codebase for Windows and macOS. Done in steps; the original WPF app (W
    - 2a. Skeleton: tray menu, Settings, Ask (with credits), theme switching, Copilot connection, review-book sync, start at login (Windows registry / macOS LaunchAgent).
    - 2b. SharpHook hotkeys (matching hotkeys are suppressed so other apps don't receive them) + reading the selection by simulated Ctrl+C / ⌘C (only the clipboard's text is restored; no UI Automation path) + the translate/polish popup.
    - 2c. Review window, entry editing, flashcards (opened from the tray menu).
-   - 2d. Packaging: `start.cmd` (Windows, `publish\`, win-x64 only) and `build-mac.sh` (run on a Mac: self-contained publish into `publish-mac/Jolish.app` with `Info.plist` `LSUIElement` = menu-bar only, ad-hoc `codesign`).
+   - 2d. Packaging: `build-win.cmd` (Windows: `publish-win\`, win-x64 only) and `build-mac.sh` (run on a Mac: self-contained publish into `publish-mac/Jolish.app` with `Info.plist` `LSUIElement` = menu-bar only, ad-hoc `codesign`) only build; `start-win.cmd` / `start-mac.sh` stop the running Jolish, call the build script and start it.
 3. ✅ **Retired the WPF app** after a side-by-side screenshot comparison. Lost with it on Windows: hotkey-conflict detection (`RegisterHotKey`) and reading the selection through UI Automation without touching the clipboard.
 4. **macOS checks** (needs testing on a Mac): menu-bar icon, SharpHook with the Accessibility / Input Monitoring permission, popup position (hook mouse coordinates vs. display scaling), start at login (LaunchAgent), sign-in under `COPILOT_HOME`.
    - Personal use needs no Apple signing (ad hoc is enough when built on the same Mac); distributing to others needs a Developer ID, signing and notarization.
@@ -244,7 +244,7 @@ Not chosen: a separate Swift app (the Copilot SDK has no Swift version, and ever
 - Toolchain: .NET SDK 10 or later (on Windows, the one installed with Visual Studio works); all projects target `net10.0`.
 - Build: `dotnet build`
 - Test: `dotnet test`
-- Run: `dotnet run --project src\Jolish.Desktop` (or `start.cmd` / `build-mac.sh`)
+- Run: `dotnet run --project src\Jolish.Desktop` (or `start-win.cmd` / `start-mac.sh`)
 - **Sign-in prerequisite**: Jolish uses the SDK's `Empty` mode, which disables the system keychain (`COPILOT_DISABLE_KEYTAR=1`) and keeps credentials under Jolish's own `COPILOT_HOME` (`%LOCALAPPDATA%\Jolish\copilot` on Windows). A regular `copilot login` (stored in the system keychain, e.g. Windows Credential Manager) is therefore **not visible** to Jolish. Sign in once from your own terminal (tray menu → "Copy sign-in command" copies the right command for the OS). On Windows:
 
   ```powershell

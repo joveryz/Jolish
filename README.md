@@ -38,8 +38,8 @@ The tray menu item **Copy sign-in command** copies the right command for your sy
 
 ### 2. Build and run
 
-- **Windows**: double-click **`start.cmd`**. It stops any running Jolish, builds a Release version into `publish\`, and starts it. Or from a terminal: `dotnet run --project src\Jolish.Desktop`.
-- **macOS**: run `./build-mac.sh` in the repo. It builds `publish-mac/Jolish.app`, signs it ad hoc and starts it as a menu-bar app. Grant Jolish **Accessibility** (and **Input Monitoring** if asked) in System Settings → Privacy & Security, for the hotkeys and reading the selection; after a rebuild, remove the old Jolish entry and add it again.
+- **Windows**: double-click **`start-win.cmd`**. It stops any running Jolish, rebuilds a Release version into `publish-win\` (via `build-win.cmd`, which only builds), and starts it. Or from a terminal: `dotnet run --project src\Jolish.Desktop`.
+- **macOS**: run `./start-mac.sh` in the repo. It stops any running Jolish, rebuilds `publish-mac/Jolish.app` (via `build-mac.sh`, which only builds and signs it ad hoc), and starts it as a menu-bar app. Grant Jolish **Accessibility** (and **Input Monitoring** if asked) in System Settings → Privacy & Security, for the hotkeys and reading the selection; after a rebuild, remove the old Jolish entry and add it again.
 
 ### 3. Use it
 

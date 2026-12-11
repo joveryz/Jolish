@@ -191,7 +191,8 @@ DocProject/Help/html
 
 # Click-Once directory
 publish/
-# build-mac.sh output
+# build-win.cmd / build-mac.sh output
+publish-win/
 publish-mac/
 
 # Publish Web Output

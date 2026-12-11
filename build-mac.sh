@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Run on a Mac: builds Jolish (Avalonia, Release) into ./publish-mac/Jolish.app,
-# signs it ad hoc, stops the running instance and starts the new one.
+# Run on a Mac: builds Jolish (Avalonia, Release) into ./publish-mac/Jolish.app and signs it ad hoc.
+# Doesn't stop or start it: start-mac.sh does that and calls this.
 # Requires the .NET 10 SDK. Usage: ./build-mac.sh [arm64|x64]   (default: this Mac's architecture)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -20,12 +20,6 @@ echo "Publishing for $RID..."
 rm -rf "$STAGE"
 dotnet publish src/Jolish.Desktop/Jolish.Desktop.csproj -c Release -r "$RID" --self-contained \
   -o "$STAGE" --nologo -v q
-
-if pgrep -x Jolish.Desktop >/dev/null; then
-  echo "Stopping the running Jolish..."
-  pkill -x Jolish.Desktop || true
-  sleep 1
-fi
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -59,4 +53,3 @@ EOF
 codesign --force --deep --sign - "$APP"
 
 echo "Built $APP"
-open "$APP"
