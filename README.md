@@ -13,7 +13,7 @@ Powered by the official [GitHub Copilot SDK](https://github.com/microsoft/copilo
 - **English → Chinese**: a streamed translation; technical terms stay in English.
 - **Polish & Review** (English only, on demand): a polished version with changes highlighted, and a list of issues (grammar, unnatural expressions, sentences worth reusing) explained in Chinese. Pick the ones you want and click **Save**.
 - **Ask** (`Ctrl+Alt+W`): a chat window to ask how to write something in English, with follow-ups to refine the answer.
-- **Review book**: a markdown file grouped by grammar category and workplace scenario, with repeated mistakes counted.
+- **Review book**: built-in **Review** window (tray → Review…, or double-click the tray cat) to browse, filter, search, edit, delete and mark entries as mastered, plus a **Flashcards** mode. Also exported as a markdown file grouped by grammar category and workplace scenario.
 - Light / Dark theme (follows Windows by default), tray icon, start with Windows.
 
 ## Requirements
@@ -54,7 +54,7 @@ dotnet run --project src\Jolish
 
 To ask how to write something, press `Ctrl+Alt+W`, type your question (Chinese or English) and press Enter. Follow up in the same window; **New chat** starts over.
 
-Right-click the tray cat for **Ask…**, **Open review book**, **Settings…**, **Pause hotkey**, **Reconnect to Copilot** and **Exit**.
+Right-click the tray cat for **Ask…**, **Review…**, **Open review.md**, **Settings…**, **Pause hotkey**, **Reconnect to Copilot** and **Exit**. Double-clicking the cat opens the Review window.
 
 ## Settings
 
@@ -72,13 +72,14 @@ Saved in `%APPDATA%\Jolish\settings.json`:
 ## Review book
 
 ```
-EnglishReview\
+data\
 ├── review.jsonl       source of truth, one entry per line
-└── review.md          regenerated after every save — don't edit it
+└── review.md          export, regenerated after every change — don't edit it
 ```
 
+- Open **Review…** from the tray to browse, filter, search, edit, delete or mark entries as mastered (hidden unless "Show mastered"), or practise in **Flashcards** mode (Space shows the answer; 1 Again, 2 Got it, 3 Mastered).
 - The model only analyzes the text; Jolish merges, deduplicates and renders the markdown itself.
-- A repeated mistake increases its count once per day, so re-polishing a draft doesn't inflate it.
+- A repeated mistake increases its count once per day, so re-polishing a draft doesn't inflate it. A mastered mistake made again on a later day goes back into review.
 - Entries keep your original sentences. The default `data\` folder is git-ignored — this repo is public, so never commit it, and keep it off cloud drives.
 
 ## Privacy

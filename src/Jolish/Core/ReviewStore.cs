@@ -15,6 +15,7 @@ internal sealed class ReviewEntry
     public string Explanation { get; set; } = "";
     public string? Translation { get; set; }
     public int Count { get; set; } = 1;
+    public bool Mastered { get; set; }
     public DateTimeOffset FirstSeen { get; set; }
     public DateTimeOffset LastSeen { get; set; }
 }
@@ -109,22 +110,57 @@ internal sealed partial class ReviewStore(string directory)
         }
     }
 
+    /// <summary>Raised (on any thread) after the review book changed on disk.</summary>
+    public static event Action? Changed;
+
     public async Task<ReviewAddResult> AddAsync(IEnumerable<PolishIssue> issues, DateTimeOffset now)
+    {
+        ReviewAddResult result = default;
+        await UpdateAsync(entries => result = Merge(entries, issues, now), now);
+        return result;
+    }
+
+    public Task DeleteAsync(string id) =>
+        UpdateAsync(entries => entries.RemoveAll(e => e.Id == id), DateTimeOffset.Now);
+
+    public Task SetMasteredAsync(string id, bool mastered) =>
+        UpdateAsync(entries => ForEntry(entries, id, e => e.Mastered = mastered), DateTimeOffset.Now);
+
+    /// <summary>Edits what the user may change by hand. The tag is normalized like model output (grammar tags stay in the fixed list).</summary>
+    public Task EditAsync(string id, string tag, string? tagZh, string explanation, string? translation) =>
+        UpdateAsync(entries => ForEntry(entries, id, e =>
+        {
+            e.Tag = NormalizeTag(e.Type, tag);
+            e.TagZh = e.Type == IssueTypes.Grammar || string.IsNullOrWhiteSpace(tagZh) ? null : tagZh.Trim();
+            e.Explanation = explanation.Trim();
+            e.Translation = string.IsNullOrWhiteSpace(translation) ? null : translation.Trim();
+        }), DateTimeOffset.Now);
+
+    /// <summary>Load → mutate → write review.jsonl and review.md, under the same lock as every other write.</summary>
+    private async Task UpdateAsync(Action<List<ReviewEntry>> mutate, DateTimeOffset now)
     {
         await Gate.WaitAsync();
         try
         {
             var entries = Load();
-            var result = Merge(entries, issues, now);
+            mutate(entries);
             System.IO.Directory.CreateDirectory(Directory);
             WriteAtomically(DataFile, string.Concat(entries.Select(e => JsonSerializer.Serialize(e, JsonOptions) + "\n")));
             WriteAtomically(MarkdownFile, ReviewMarkdown.Render(entries, now));
-            return result;
         }
         finally
         {
             Gate.Release();
         }
+
+        Changed?.Invoke();
+    }
+
+    private static void ForEntry(List<ReviewEntry> entries, string id, Action<ReviewEntry> change)
+    {
+        var entry = entries.FirstOrDefault(e => e.Id == id)
+                    ?? throw new InvalidOperationException("This entry no longer exists; it may have been deleted.");
+        change(entry);
     }
 
     /// <summary>Regenerates the markdown (e.g. after an app update changes the layout) without changing data.</summary>
@@ -225,6 +261,8 @@ internal sealed partial class ReviewStore(string directory)
             else
             {
                 existing.Count++;
+                // Made the mistake again on a new day: it isn't mastered after all.
+                existing.Mastered = false;
                 repeated++;
             }
 

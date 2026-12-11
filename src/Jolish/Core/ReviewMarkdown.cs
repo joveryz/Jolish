@@ -12,7 +12,10 @@ internal static class ReviewMarkdown
         sb.AppendLine();
         sb.AppendLine($"# {ReviewLabels.Title}");
         sb.AppendLine();
-        sb.AppendLine($"{entries.Count} items · updated {now:yyyy-MM-dd HH:mm}");
+        var mastered = entries.Where(e => e.Mastered).ToList();
+        sb.AppendLine(mastered.Count > 0
+            ? $"{entries.Count} items · {mastered.Count} mastered · updated {now:yyyy-MM-dd HH:mm}"
+            : $"{entries.Count} items · updated {now:yyyy-MM-dd HH:mm}");
         sb.AppendLine();
 
         if (entries.Count == 0)
@@ -21,63 +24,42 @@ internal static class ReviewMarkdown
             return sb.ToString();
         }
 
-        AppendGroups(sb, ReviewLabels.Expressions, entries.Where(e => e.Type == IssueTypes.Expression));
-
-        var sentences = entries.Where(e => e.Type == IssueTypes.Sentence)
-            .OrderByDescending(e => e.LastSeen).ToList();
-        if (sentences.Count > 0)
+        foreach (var section in ReviewBook.Sections(entries.Where(e => !e.Mastered)))
         {
-            sb.AppendLine($"## {ReviewLabels.Sentences}");
+            sb.AppendLine($"## {section.Title}");
             sb.AppendLine();
-            foreach (var e in sentences)
+            foreach (var group in section.Groups)
+            {
+                if (group.Label.Length > 0)
+                {
+                    sb.AppendLine($"### {Escape(group.Label)} ({group.Total}×)");
+                    sb.AppendLine();
+                }
+
+                foreach (var e in group.Entries)
+                {
+                    AppendEntry(sb, e, withTag: group.Label.Length == 0);
+                }
+            }
+        }
+
+        // Kept in the export so nothing is lost, but out of the way.
+        if (mastered.Count > 0)
+        {
+            sb.AppendLine($"## {ReviewLabels.Mastered}");
+            sb.AppendLine();
+            foreach (var e in mastered.OrderByDescending(e => e.LastSeen))
             {
                 AppendEntry(sb, e, withTag: true);
             }
         }
 
-        AppendGroups(sb, ReviewLabels.Grammar, entries.Where(e => e.Type == IssueTypes.Grammar));
-
         return sb.ToString();
-    }
-
-    /// <summary>"English · 中文" for a tag; grammar uses the fixed names, scenarios the earliest name the model gave.</summary>
-    internal static string TagLabel(string type, string tag, IEnumerable<ReviewEntry> sameTag)
-    {
-        var zh = type == IssueTypes.Grammar
-            ? ReviewLabels.GrammarTagsZh.GetValueOrDefault(tag)
-            : sameTag.OrderBy(e => e.FirstSeen).Select(e => e.TagZh).FirstOrDefault(z => !string.IsNullOrWhiteSpace(z));
-        return string.IsNullOrWhiteSpace(zh) ? tag : $"{tag} · {zh.Trim()}";
-    }
-
-    private static void AppendGroups(StringBuilder sb, string title, IEnumerable<ReviewEntry> items)
-    {
-        var groups = items
-            .GroupBy(e => e.Tag)
-            .Select(g => (Label: TagLabel(g.First().Type, g.Key, g), Tag: g.Key, Total: g.Sum(e => e.Count), Items: g
-                .OrderByDescending(e => e.Count).ThenByDescending(e => e.LastSeen).ToList()))
-            .OrderByDescending(g => g.Total).ThenBy(g => g.Tag, StringComparer.Ordinal)
-            .ToList();
-        if (groups.Count == 0)
-        {
-            return;
-        }
-
-        sb.AppendLine($"## {title}");
-        sb.AppendLine();
-        foreach (var g in groups)
-        {
-            sb.AppendLine($"### {Escape(g.Label)} ({g.Total}×)");
-            sb.AppendLine();
-            foreach (var e in g.Items)
-            {
-                AppendEntry(sb, e, withTag: false);
-            }
-        }
     }
 
     private static void AppendEntry(StringBuilder sb, ReviewEntry e, bool withTag)
     {
-        var tag = withTag ? $"`{TagLabel(e.Type, e.Tag, [e]).Replace("`", "")}` " : "";
+        var tag = withTag ? $"`{ReviewBook.TagLabel(e.Type, e.Tag, [e]).Replace("`", "")}` " : "";
         var count = e.Count > 1 ? $" (×{e.Count})" : "";
         var first = e.Examples.FirstOrDefault() ?? new ReviewExample("", "");
 

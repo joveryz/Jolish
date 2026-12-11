@@ -10,6 +10,7 @@ internal static class ReviewLabels
     public const string Expressions = "Natural expressions · 地道表达";
     public const string Sentences = "Sentences to reuse · 好句子";
     public const string Grammar = "Grammar · 语法";
+    public const string Mastered = "Mastered · 已掌握";
 
     /// <summary>Keys must match <see cref="Prompts.GrammarTags"/>.</summary>
     public static readonly IReadOnlyDictionary<string, string> GrammarTagsZh = new Dictionary<string, string>

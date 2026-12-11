@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Jolish.Core;
 using Jolish.Services;
+using static Jolish.UI.Ui;
 
 namespace Jolish.UI;
 
@@ -246,7 +247,7 @@ public partial class PopupWindow : Window
             status.Inlines.Add($"✓ Saved to review book: {string.Join(", ", parts)}  ");
             var link = new Hyperlink(new Run("Open review book"));
             link.SetResourceReference(TextElement.ForegroundProperty, "Jolish.Accent");
-            link.Click += (_, _) => App.Current.OpenReviewBook();
+            link.Click += (_, _) => App.Current.OpenReview();
             status.Inlines.Add(link);
             return true;
         }
@@ -342,13 +343,6 @@ public partial class PopupWindow : Window
         return box;
     }
 
-    private static TextBlock Muted(string text)
-    {
-        var block = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
-        block.SetResourceReference(TextBlock.ForegroundProperty, "Jolish.Muted");
-        return block;
-    }
-
     private Button CopyButton(Func<string> getText)
     {
         var button = new Button { Content = "📋", ToolTip = "Copy", Style = (Style)FindResource("FlatButton") };
@@ -360,22 +354,6 @@ public partial class PopupWindow : Window
             button.Content = "📋";
         };
         return button;
-    }
-
-    private static Border Badge(string text)
-    {
-        var label = new TextBlock { Text = text, FontSize = 12 };
-        label.SetResourceReference(TextBlock.ForegroundProperty, "Jolish.BadgeText");
-        var badge = new Border
-        {
-            CornerRadius = new CornerRadius(4),
-            Padding = new Thickness(6, 1, 6, 1),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = label,
-        };
-        badge.SetResourceReference(Border.BackgroundProperty, "Jolish.BadgeBackground");
-        return badge;
     }
 
     private static TextBlock DiffBlock(IEnumerable<DiffPart> diff)

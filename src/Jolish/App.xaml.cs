@@ -52,7 +52,7 @@ public partial class App : Application
         ThemeManager.Apply(Settings.Theme);
         Review = new ReviewStore(Settings.ReviewDirectory);
 
-        _tray = new TrayIcon(OpenAsk, OpenReviewBook, OpenSettings, () => _ = ConnectAsync(), SetPaused, () => Shutdown());
+        _tray = new TrayIcon(OpenAsk, OpenReview, OpenReviewMarkdown, OpenSettings, () => _ = ConnectAsync(), SetPaused, () => Shutdown());
         _hotkey = new HotkeyService();
         _hotkey.Pressed += OnHotkeyPressed;
         // Register independently so one conflicting hotkey doesn't disable the other.
@@ -196,22 +196,7 @@ public partial class App : Application
         }
     }
 
-    internal void OpenAsk()
-    {
-        var window = Windows.OfType<AskWindow>().FirstOrDefault();
-        if (window is null)
-        {
-            window = new AskWindow();
-            window.Show();
-        }
-        else if (window.WindowState == WindowState.Minimized)
-        {
-            window.WindowState = WindowState.Normal;
-        }
-
-        window.Activate();
-        window.FocusInput();
-    }
+    internal void OpenAsk() => ShowSingle<AskWindow>().FocusInput();
 
     private async void TranslateSelection()
     {
@@ -256,7 +241,10 @@ public partial class App : Application
         }
     }
 
-    internal void OpenReviewBook()
+    internal void OpenReview() => ShowSingle<ReviewWindow>();
+
+    /// <summary>Opens the generated review.md (export) with the default app.</summary>
+    internal void OpenReviewMarkdown()
     {
         try
         {
@@ -270,9 +258,27 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            Log.Error("Open review book failed", ex);
-            _tray?.ShowError($"Could not open the review book: {ex.Message}");
+            Log.Error("Open review.md failed", ex);
+            _tray?.ShowError($"Could not open review.md: {ex.Message}");
         }
+    }
+
+    /// <summary>Brings the existing window of this type to the front, or opens one.</summary>
+    private static T ShowSingle<T>() where T : Window, new()
+    {
+        var window = Current.Windows.OfType<T>().FirstOrDefault();
+        if (window is null)
+        {
+            window = new T();
+            window.Show();
+        }
+        else if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+
+        window.Activate();
+        return window;
     }
 
     private void OpenSettings()

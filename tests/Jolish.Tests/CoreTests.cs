@@ -185,6 +185,57 @@ public class ReviewStoreTests
     }
 
     [Fact]
+    public void Merge_MistakeOnANewDay_UnmarksMastered()
+    {
+        var entries = new List<ReviewEntry>();
+        ReviewStore.Merge(entries, [Issue("grammar", "Articles", "x → the x", "restart pod", "restart the pod")], T0);
+        entries[0].Mastered = true;
+
+        ReviewStore.Merge(entries, [Issue("grammar", "Articles", "x → the x", "restart pod", "restart the pod")], T0.AddHours(1));
+        Assert.True(entries[0].Mastered);
+
+        ReviewStore.Merge(entries, [Issue("grammar", "Articles", "x → the x", "check cluster", "check the cluster")], T0.AddDays(1));
+        Assert.False(entries[0].Mastered);
+    }
+
+    [Fact]
+    public async Task EditDeleteAndMastered_PersistAndRaiseChanged()
+    {
+        var dir = Directory.CreateTempSubdirectory("jolish-test-").FullName;
+        var changes = 0;
+        void OnChanged() => changes++;
+        ReviewStore.Changed += OnChanged;
+        try
+        {
+            var store = new ReviewStore(dir);
+            await store.AddAsync(
+            [
+                Issue("grammar", "Articles", "x → the x", "restart pod", "restart the pod"),
+                Issue("expression", "Asking for help", "a → b", "help to check", "take a look at"),
+            ], T0);
+            var (grammar, expression) = (store.Load()[0], store.Load()[1]);
+
+            await store.SetMasteredAsync(grammar.Id, true);
+            await store.EditAsync(grammar.Id, "tenses", "ignored", " new explanation ", null);
+            await store.EditAsync(expression.Id, "Requesting review", "请求 review", "x", null);
+            await store.DeleteAsync(expression.Id);
+
+            var entry = Assert.Single(store.Load());
+            Assert.True(entry.Mastered);
+            Assert.Equal("Tenses", entry.Tag);
+            Assert.Null(entry.TagZh);
+            Assert.Equal("new explanation", entry.Explanation);
+            Assert.Contains($"## {ReviewLabels.Mastered}", await File.ReadAllTextAsync(store.MarkdownFile));
+            Assert.Equal(5, changes);
+        }
+        finally
+        {
+            ReviewStore.Changed -= OnChanged;
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Merge_NormalizesTypeAndTagsAndSkipsNoOps()
     {
         var entries = new List<ReviewEntry>();
@@ -264,6 +315,67 @@ public class AppPathsTests
 
         Assert.Equal("data", dir.Name);
         Assert.True(File.Exists(Path.Combine(dir.Parent!.FullName, "Jolish.slnx")));
+    }
+}
+
+public class ReviewBookTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 12, 10, 9, 0, 0, TimeSpan.Zero);
+
+    private static ReviewEntry Entry(string type, string tag, string original, string corrected, bool mastered = false) => new()
+    {
+        Type = type, Tag = tag, Pattern = original, Examples = [new ReviewExample(original, corrected)],
+        Explanation = "e", Mastered = mastered, FirstSeen = T0, LastSeen = T0,
+    };
+
+    [Fact]
+    public void Filter_CombinesTypeTagSearchAndMastered()
+    {
+        var entries = new List<ReviewEntry>
+        {
+            Entry("grammar", "Articles", "restart pod", "restart the pod"),
+            Entry("grammar", "Articles", "check cluster", "check the cluster", mastered: true),
+            Entry("grammar", "Tenses", "I have done it yesterday", "I did it yesterday"),
+            Entry("expression", "Asking for help", "Can you help to check", "Could you take a look"),
+        };
+
+        Assert.Equal(3, ReviewBook.Filter(entries, ReviewTypeFilter.All, null, null, includeMastered: false).Count());
+        Assert.Equal(2, ReviewBook.Filter(entries, ReviewTypeFilter.Grammar, "Articles", null, includeMastered: true).Count());
+        Assert.Equal("restart pod", Assert.Single(ReviewBook.Filter(entries, ReviewTypeFilter.Grammar, "Articles", null, includeMastered: false)).Pattern);
+        Assert.Equal("Can you help to check", Assert.Single(ReviewBook.Filter(entries, ReviewTypeFilter.All, null, "TAKE A LOOK", includeMastered: false)).Pattern);
+    }
+
+    [Fact]
+    public void Deck_AgainRequeuesAndCompleteRemoves()
+    {
+        var deck = new ReviewDeck([Entry("grammar", "Articles", "a", "the a"), Entry("grammar", "Tenses", "b", "c")], new Random(1));
+        var first = deck.Current;
+
+        deck.Again();
+        Assert.NotSame(first, deck.Current);
+        deck.Complete();
+        Assert.Same(first, deck.Current);
+        deck.Complete();
+
+        Assert.True(deck.IsFinished);
+        Assert.Equal(2, deck.Done);
+        Assert.Equal(2, deck.Total);
+    }
+
+    [Fact]
+    public void Markdown_PutsMasteredEntriesInTheirOwnSectionAtTheEnd()
+    {
+        var md = ReviewMarkdown.Render(
+        [
+            Entry("grammar", "Articles", "restart pod", "restart the pod"),
+            Entry("grammar", "Tenses", "I have done it yesterday", "I did it yesterday", mastered: true),
+        ], T0);
+
+        var mastered = md.IndexOf($"## {ReviewLabels.Mastered}", StringComparison.Ordinal);
+        Assert.True(mastered > md.IndexOf("### Articles", StringComparison.Ordinal));
+        Assert.DoesNotContain("### Tenses", md);
+        Assert.Contains("`Tenses · 时态` ❌ I have done it yesterday", md[mastered..]);
+        Assert.Contains("2 items · 1 mastered", md);
     }
 }
 

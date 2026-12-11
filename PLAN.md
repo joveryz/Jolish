@@ -125,6 +125,7 @@ A second hotkey, default `Ctrl+Alt+W` (configurable; also tray → Ask…), open
   "explanation": "discuss 是及物动词，直接接宾语",
   "translation": "(sentence only) Chinese meaning",
   "count": 1,
+  "mastered": false,
   "firstSeen": "2026-12-10T20:15:00-08:00",
   "lastSeen": "2026-12-10T20:15:00-08:00"
 }
@@ -160,7 +161,17 @@ The whole book every time (no daily subset): short lists, no tables.
 - Expressions are grouped by **scenario**, grammar by **category**, both sorted by total `count` (most frequent first).
 - Headings are bilingual (English · Chinese). Grammar categories use fixed Chinese names (`ReviewLabels`); scenario tags use the Chinese name the model returned the first time (`tagZh`).
 - Emoji only mark wrong / right (`❌ wrong → ✅ right`, inserted words in bold); headings and counts have none.
-- The markdown is re-rendered on every save and on app startup (so layout changes apply to existing data).
+- The markdown is re-rendered on every change and on app startup (so layout changes apply to existing data). It is an export; the Review window is the main way to use the book.
+- Mastered entries are left out of the main sections and listed in a final **Mastered · 已掌握** section.
+
+### 4.5 Review window
+
+Tray → Review… (or double-click the tray cat; the popup's "Open review book" link too). One window, reused.
+
+- **Browse**: same grouping as review.md (shared `ReviewBook.Sections`), bilingual headings, highlighted corrections. Filter by type and tag, search (original, correction, explanation, translation, tag), and "Show mastered". Each entry: ✓ Mastered / Unmark, Edit (tag, Chinese tag, explanation, translation; grammar tags stay in the fixed list), Delete (with confirmation).
+- **Flashcards**: a simple shuffled pass over the filtered, non-mastered entries — no spaced-repetition scheduling. Front: ❌ original (grammar / expression) or the Chinese meaning (sentence). Space reveals the answer; then 1 Again (back to the end), 2 Got it, 3 Mastered.
+- Every change is written to review.jsonl and review.md immediately; `ReviewStore.Changed` refreshes an open window, including after a Polish save.
+- `mastered` is cleared automatically when the same mistake is made again on a later day.
 
 ## 5. Settings
 
@@ -182,10 +193,11 @@ Tray → Settings, saved to `%APPDATA%\Jolish\settings.json`:
 | `LanguageDetector` | Chinese vs. English by CJK share in word-equivalents |
 | `CopilotService` | One long-lived `CopilotClient` (`Mode = Empty`, in-process runtime, data in `%LOCALAPPDATA%\Jolish\copilot`, separate from the CLI's `~/.copilot`). A fresh session per request (system prompt `Replace`, `AvailableTools = []`), deleted afterwards, so tokens never accumulate. English → Chinese is streamed; Chinese → English and polishing use the SDK's structured output (`SendAndWaitAsync<T>`, strict JSON schema). The Ask window keeps one `ChatSession` per conversation and deletes it on New chat / close |
 | `AskWindow` | Multi-turn Ask chat |
-| `ReviewStore` / `ReviewMarkdown` | Read/write `review.jsonl`, dedupe, regenerate `review.md` |
+| `ReviewStore` / `ReviewBook` / `ReviewMarkdown` | Read/write `review.jsonl` (merge, edit, delete, mastered), shared grouping/filtering, regenerate `review.md` |
+| `ReviewWindow` / `EditEntryWindow` / `ReviewDeck` | Built-in review book: browse, edit, flashcards |
 | `PopupWindow` | Borderless popup, diff rendering, copy buttons |
 | `ThemeManager` | Sets WPF Fluent `Application.ThemeMode` for standard controls and swaps the app palette (`UI/Themes/Light.xaml`, `Dark.xaml`); follows the Windows theme via `SystemEvents.UserPreferenceChanged` |
-| `TrayIcon` / `SettingsWindow` | Tray menu (Open review book / Settings / Pause / Reconnect / Copy sign-in command / Exit) and settings UI |
+| `TrayIcon` / `SettingsWindow` | Tray menu (Ask / Review / Open review.md / Settings / Pause / Reconnect / Copy sign-in command / Exit) and settings UI |
 
 - UI colors are always referenced dynamically (`DynamicResource` / `SetResourceReference`) so a theme switch updates open windows.
 - App icon (exe, tray, windows, popup title) is JoJo as the Fluent Emoji "Cat" (Color style) from [microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji), MIT license (`src/Jolish/Assets/fluentui-emoji-LICENSE.txt`). WPF can't render color emoji fonts, so the SVG was rendered once into `Assets/jolish.ico` (16–256 px) and `Assets/cat.png`. Resources use assembly-qualified pack URIs (`/Jolish;component/...`).
