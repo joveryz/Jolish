@@ -22,8 +22,11 @@ internal static partial class WordDiff
 
     public static List<DiffPart> Compute(string oldText, string newText)
     {
-        var a = Tokenize(oldText);
-        var b = Tokenize(newText);
+        var a = Tokenize(oldText.ReplaceLineEndings("\n"));
+        var b = Tokenize(newText.ReplaceLineEndings("\n"));
+        // Compare ignoring whitespace-only differences (CRLF vs LF, double spaces), which the model often changes.
+        var ka = a.Select(CompareKey).ToArray();
+        var kb = b.Select(CompareKey).ToArray();
 
         if ((long)(a.Length + 1) * (b.Length + 1) > MaxCells)
         {
@@ -36,7 +39,7 @@ internal static partial class WordDiff
         {
             for (int j = b.Length - 1; j >= 0; j--)
             {
-                lcs[i, j] = a[i] == b[j] ? lcs[i + 1, j + 1] + 1 : Math.Max(lcs[i + 1, j], lcs[i, j + 1]);
+                lcs[i, j] = ka[i] == kb[j] ? lcs[i + 1, j + 1] + 1 : Math.Max(lcs[i + 1, j], lcs[i, j + 1]);
             }
         }
 
@@ -44,10 +47,11 @@ internal static partial class WordDiff
         int x = 0, y = 0;
         while (x < a.Length && y < b.Length)
         {
-            if (a[x] == b[y])
+            if (ka[x] == kb[y])
             {
-                parts.Add(new(DiffOp.Equal, a[x++]));
-                y++;
+                // Show the new text's spacing for unchanged words.
+                parts.Add(new(DiffOp.Equal, b[y++]));
+                x++;
             }
             else if (lcs[x + 1, y] >= lcs[x, y + 1])
             {
@@ -67,6 +71,17 @@ internal static partial class WordDiff
 
     private static string[] Tokenize(string text) =>
         TokenRegex().Matches(text).Select(m => m.Value).ToArray();
+
+    private static string CompareKey(string token)
+    {
+        var core = token.TrimEnd();
+        if (core.Length == token.Length)
+        {
+            return token;
+        }
+
+        return core + (token.AsSpan(core.Length).Contains('\n') ? "\n" : " ");
+    }
 
     private static List<DiffPart> Merge(List<DiffPart> parts)
     {

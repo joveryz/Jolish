@@ -30,6 +30,17 @@ public class WordDiffTests
     }
 
     [Fact]
+    public void Compute_IgnoresLineEndingAndWhitespaceOnlyDifferences()
+    {
+        // Selections copied from Windows editors use CRLF; the model replies with LF.
+        var parts = WordDiff.Compute("- A hotkey.\r\n- The  selection.", "- A hotkey.\n- The selection.");
+
+        var part = Assert.Single(parts);
+        Assert.Equal(DiffOp.Equal, part.Op);
+        Assert.Equal("- A hotkey.\n- The selection.", part.Text);
+    }
+
+    [Fact]
     public void Compute_KeepsPhraseReplacementAsOneBlock()
     {
         var parts = WordDiff.Compute("please help to check it", "please take a look at it");
