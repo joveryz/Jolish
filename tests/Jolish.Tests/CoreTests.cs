@@ -41,6 +41,17 @@ public class WordDiffTests
     }
 
     [Fact]
+    public void CountChanges_CountsEachReplacementOnce()
+    {
+        var parts = WordDiff.Compute(
+            "Can you help to check the PR? I have finished it and need to discuss about the result.",
+            "Can you help review the PR? I finished it and need to discuss the result.");
+
+        Assert.Equal(3, WordDiff.CountChanges(parts));
+        Assert.Equal(0, WordDiff.CountChanges(WordDiff.Compute("Same text.\r\n", "Same text.\n")));
+    }
+
+    [Fact]
     public void Compute_KeepsPhraseReplacementAsOneBlock()
     {
         var parts = WordDiff.Compute("please help to check it", "please take a look at it");

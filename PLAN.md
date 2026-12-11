@@ -52,7 +52,7 @@ Three English versions with different tones (Formal / Casual / Concise), each wi
 │ 我们需要讨论一下 ingress 的配置。              │
 │ [Polish & Review]                              │
 ├────────────────────────────────────────────────┤
-│ Polished (changes highlighted)              📋 │
+│ Polished (1)                                📋 │
 │ We need to discuss ~~about~~ the ingress config│
 ├────────────────────────────────────────────────┤
 │ Issues (1)                                     │

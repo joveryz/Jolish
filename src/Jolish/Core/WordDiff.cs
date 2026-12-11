@@ -69,6 +69,25 @@ internal static partial class WordDiff
         return Merge(parts);
     }
 
+    /// <summary>Number of changed spots: each run of adjacent deletions/insertions counts once.</summary>
+    public static int CountChanges(IEnumerable<DiffPart> parts)
+    {
+        int changes = 0;
+        bool inChange = false;
+        foreach (var part in parts)
+        {
+            var changed = part.Op != DiffOp.Equal;
+            if (changed && !inChange)
+            {
+                changes++;
+            }
+
+            inChange = changed;
+        }
+
+        return changes;
+    }
+
     private static string[] Tokenize(string text) =>
         TokenRegex().Matches(text).Select(m => m.Value).ToArray();
 

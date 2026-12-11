@@ -100,7 +100,7 @@ public partial class PopupWindow : Window
         var output = ResultTextBox("Translating…", muted: true);
         var copy = CopyButton(() => output.Text);
         copy.IsEnabled = false;
-        var section = Section("Chinese", output, copy);
+        var section = Section("🌐 Chinese", output, copy);
         ResultPanel.Children.Add(section);
 
         var polishButton = new Button
@@ -145,7 +145,7 @@ public partial class PopupWindow : Window
     private async Task RunPolishAsync(StackPanel host)
     {
         host.Children.Clear();
-        var section = Section("✍️ Polished", Muted("Polishing… (a few seconds)"));
+        var section = Section("✍️ Polished", Muted("Polishing…"));
         host.Children.Add(section);
 
         await RunWithErrorAsync(section, async () =>
@@ -154,13 +154,16 @@ public partial class PopupWindow : Window
             var result = await App.Current.Copilot.PolishAsync(_text, Settings.Model, system, _cts.Token);
 
             host.Children.Clear();
-            host.Children.Add(Section("✍️ Polished (changes highlighted)", DiffBlock(_text, result.Polished), CopyButton(() => result.Polished)));
+            var diff = WordDiff.Compute(_text, result.Polished);
+            host.Children.Add(Section($"✍️ Polished ({WordDiff.CountChanges(diff)})", DiffBlock(diff), CopyButton(() => result.Polished)));
 
             var issues = result.Issues.Where(i => !string.IsNullOrWhiteSpace(i.Corrected)).ToList();
             var issuesPanel = new StackPanel();
             if (issues.Count == 0)
             {
-                issuesPanel.Children.Add(Muted("No notable issues 👍"));
+                var noIssues = Muted("No notable issues.");
+                noIssues.SetResourceReference(TextBlock.ForegroundProperty, "Jolish.Text");
+                issuesPanel.Children.Add(noIssues);
             }
 
             var choices = issues.Select(issue => (Issue: issue, Box: new CheckBox { IsChecked = true, ToolTip = "Save this one to the review book" })).ToList();
@@ -262,7 +265,7 @@ public partial class PopupWindow : Window
     {
         var list = new StackPanel();
         list.Children.Add(Muted("Translating… (3 versions)"));
-        var section = Section("English", list);
+        var section = Section("🌐 English", list);
         ResultPanel.Children.Add(section);
 
         await RunWithErrorAsync(section, async () =>
@@ -375,11 +378,11 @@ public partial class PopupWindow : Window
         return badge;
     }
 
-    private static TextBlock DiffBlock(string original, string polished)
+    private static TextBlock DiffBlock(IEnumerable<DiffPart> diff)
     {
         var block = new TextBlock { TextWrapping = TextWrapping.Wrap, LineHeight = 22 };
         block.SetResourceReference(TextBlock.ForegroundProperty, "Jolish.Text");
-        foreach (var part in WordDiff.Compute(original, polished))
+        foreach (var part in diff)
         {
             var run = new Run(part.Text);
             switch (part.Op)
