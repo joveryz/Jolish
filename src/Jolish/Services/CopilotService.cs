@@ -39,13 +39,35 @@ internal sealed class CopilotService : IAsyncDisposable
     public bool IsConnected => _client is not null;
 
     /// <summary>(Re)starts the runtime and verifies authentication by listing models.</summary>
-    public async Task ConnectAsync(CancellationToken ct = default)
+    public Task ConnectAsync(CancellationToken ct = default) => ConnectCoreAsync(reconnect: true, ct);
+
+    /// <summary>
+    /// Connects under the lock unless already connected. Concurrent requests (translation and polish start together)
+    /// must share one client rather than each reconnecting and disposing the other's.
+    /// </summary>
+    private async Task<CopilotClient> EnsureConnectedAsync(CancellationToken ct)
+    {
+        if (_client is { } client)
+        {
+            return client;
+        }
+
+        await ConnectCoreAsync(reconnect: false, ct);
+        return _client ?? throw new InvalidOperationException("Not connected to Copilot.");
+    }
+
+    private async Task ConnectCoreAsync(bool reconnect, CancellationToken ct)
     {
         await _startLock.WaitAsync(ct);
         try
         {
             if (_client is not null)
             {
+                if (!reconnect)
+                {
+                    return;
+                }
+
                 await _client.DisposeAsync();
                 _client = null;
             }
@@ -77,22 +99,39 @@ internal sealed class CopilotService : IAsyncDisposable
         }
     }
 
-    public Task<string> TranslateToChineseAsync(string text, string? model, string systemPrompt, Action<string> onDelta, CancellationToken ct) =>
-        WithSessionAsync(model, systemPrompt, streaming: true,
+    public Task<string> TranslateToChineseAsync(string text, string? model, string systemPrompt, Action<string> onDelta, UsageMeter? usage, CancellationToken ct) =>
+        WithSessionAsync(model, systemPrompt, streaming: true, usage,
             session => SendStreamingAsync(session, Prompts.WrapUserText(text), onDelta, ct), ct);
 
-    public Task<EnglishVersions> TranslateToEnglishAsync(string text, string? model, string systemPrompt, CancellationToken ct) =>
-        WithSessionAsync(model, systemPrompt, streaming: false, session =>
+    public Task<EnglishVersions> TranslateToEnglishAsync(string text, string? model, string systemPrompt, UsageMeter? usage, CancellationToken ct) =>
+        WithSessionAsync(model, systemPrompt, streaming: false, usage, session =>
             session.SendAndWaitAsync<EnglishVersions>(new MessageOptions { Prompt = Prompts.WrapUserText(text) }, JsonOptions, JsonTimeout, ct), ct);
 
-    public Task<PolishResult> PolishAsync(string text, string? model, string systemPrompt, CancellationToken ct) =>
-        WithSessionAsync(model, systemPrompt, streaming: false, session =>
-            session.SendAndWaitAsync<PolishResult>(new MessageOptions { Prompt = Prompts.WrapUserText(text) }, JsonOptions, JsonTimeout, ct), ct);
+    /// <summary>Retries once when the rewrite is implausible (empty or truncated), since that is a sporadic model glitch.</summary>
+    public async Task<PolishResult> PolishAsync(string text, string? model, string systemPrompt, UsageMeter? usage, CancellationToken ct)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var result = await WithSessionAsync(model, systemPrompt, streaming: false, usage, session =>
+                session.SendAndWaitAsync<PolishResult>(new MessageOptions { Prompt = Prompts.WrapUserText(text) }, JsonOptions, JsonTimeout, ct), ct);
+            if (PolishCheck.IsPlausible(text, result.Polished))
+            {
+                result.Issues = PolishCheck.MeaningfulIssues(result.Issues);
+                return result;
+            }
+
+            Log.Info($"Implausible polish result (attempt {attempt}, {result.Polished.Trim().Length} of {text.Trim().Length} chars).");
+            if (attempt == 2)
+            {
+                throw new InvalidOperationException("The model returned an incomplete rewrite. Please retry.");
+            }
+        }
+    }
 
     /// <summary>A multi-turn conversation (Ask window). Context accumulates until the chat is disposed.</summary>
     public async Task<ChatSession> StartChatAsync(string? model, string systemPrompt, CancellationToken ct)
     {
-        var (client, session) = await CreateSessionAsync(model, systemPrompt, streaming: true, ct);
+        var (client, session) = await CreateSessionAsync(model, systemPrompt, streaming: true, usage: null, ct);
         return new ChatSession(client, session);
     }
 
@@ -109,14 +148,9 @@ internal sealed class CopilotService : IAsyncDisposable
         return reply?.Data.Content?.Trim() ?? throw new InvalidOperationException("The model returned no content.");
     }
 
-    private async Task<(CopilotClient Client, CopilotSession Session)> CreateSessionAsync(string? model, string systemPrompt, bool streaming, CancellationToken ct)
+    private async Task<(CopilotClient Client, CopilotSession Session)> CreateSessionAsync(string? model, string systemPrompt, bool streaming, UsageMeter? usage, CancellationToken ct)
     {
-        if (_client is null)
-        {
-            await ConnectAsync(ct);
-        }
-
-        var client = _client!;
+        var client = await EnsureConnectedAsync(ct);
         var session = await client.CreateSessionAsync(new CreateSessionOptions
         {
             Model = string.IsNullOrWhiteSpace(model) ? null : model,
@@ -124,12 +158,24 @@ internal sealed class CopilotService : IAsyncDisposable
             Tools = new SessionToolOptions { AvailableTools = [] },
             Events = new SessionEventOptions { Streaming = streaming },
         }, ct);
+        if (usage is not null)
+        {
+            // One event per model call; the subscription ends when the session is disposed.
+            session.On<SessionEvent>(e =>
+            {
+                if (e is AssistantUsageEvent u)
+                {
+                    usage.Add(u.Data.CopilotUsage?.TotalNanoAiu, u.Data.AiCreditsStatus == AiCreditsStatus.Complete);
+                }
+            });
+        }
+
         return (client, session);
     }
 
-    private async Task<T> WithSessionAsync<T>(string? model, string systemPrompt, bool streaming, Func<CopilotSession, Task<T>> run, CancellationToken ct)
+    private async Task<T> WithSessionAsync<T>(string? model, string systemPrompt, bool streaming, UsageMeter? usage, Func<CopilotSession, Task<T>> run, CancellationToken ct)
     {
-        var (client, session) = await CreateSessionAsync(model, systemPrompt, streaming, ct);
+        var (client, session) = await CreateSessionAsync(model, systemPrompt, streaming, usage, ct);
         try
         {
             return await run(session);

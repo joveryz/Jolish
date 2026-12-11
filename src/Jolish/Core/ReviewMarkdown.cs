@@ -20,7 +20,7 @@ internal static class ReviewMarkdown
 
         if (entries.Count == 0)
         {
-            sb.AppendLine("Nothing here yet. Select English you wrote, press the hotkey, click \"Polish & Review\", then \"Save\".");
+            sb.AppendLine("Nothing here yet. Select English you wrote, press the hotkey, keep the issues you want checked, then click \"Save\".");
             return sb.ToString();
         }
 

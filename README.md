@@ -8,10 +8,10 @@ Powered by the official [GitHub Copilot SDK](https://github.com/microsoft/copilo
 
 ## Features
 
-- **One hotkey** (`Ctrl+Alt+Q` by default) works in any app; the result pops up next to the cursor.
+- **One hotkey** (`Ctrl+Alt+Q` by default) works in any app; the result pops up next to the cursor, with the AI credits it used shown in the corner.
 - **Chinese → English**: three versions in different tones — Formal, Casual, Concise.
 - **English → Chinese**: a streamed translation; technical terms stay in English.
-- **Polish & Review** (English only, on demand): a polished version with changes highlighted, and a list of issues (grammar, unnatural expressions, sentences worth reusing) explained in Chinese. Pick the ones you want and click **Save**.
+- **Polish & Review** (English, automatic): alongside the translation, a polished version with changes highlighted, and a list of issues (grammar, unnatural expressions, sentences worth reusing) explained in Chinese. Pick the ones you want and click **Save**.
 - **Ask** (`Ctrl+Alt+W`): a chat window to ask how to write something in English, with follow-ups to refine the answer.
 - **Review book**: built-in **Review** window (tray → Review…, or double-click the tray cat) to browse, filter, search, edit, delete and mark entries as mastered, plus a **Flashcards** mode. Also exported as a markdown file grouped by grammar category and workplace scenario.
 - Light / Dark theme (follows Windows by default), tray icon, start with Windows.
@@ -50,7 +50,7 @@ dotnet run --project src\Jolish
 
 1. Select text in any app.
 2. Press `Ctrl+Alt+Q`.
-3. For your own English, click **Polish & Review**, keep the issues you want checked, and click **Save**.
+3. For English, the polished version and issues appear below the translation. To save issues to the review book, keep the ones you want checked and click **Save** (nothing is saved otherwise).
 
 To ask how to write something, press `Ctrl+Alt+W`, type your question (Chinese or English) and press Enter. Follow up in the same window; **New chat** starts over.
 

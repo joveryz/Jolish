@@ -24,6 +24,8 @@
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <TextBlock x:Name="UsageText" Style="{StaticResource Hint}" Margin="0,0,8,0" VerticalAlignment="Center"
+                                   Visibility="Collapsed" ToolTip="AI credits used by this popup (1 credit = $0.01)" />
                         <ToggleButton x:Name="PinButton" Content="📌" ToolTip="Pin (keep open when focus moves away)" Style="{StaticResource FlatButton}" />
                         <Button Content="✕" ToolTip="Close (Esc)" Click="Close_Click" Style="{StaticResource FlatButton}" />
                     </StackPanel>

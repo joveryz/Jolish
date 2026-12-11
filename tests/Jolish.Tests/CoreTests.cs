@@ -306,6 +306,66 @@ public class ReviewStoreTests
     }
 }
 
+public class UsageMeterTests
+{
+    [Fact]
+    public void Add_SumsNanoAiuAsCreditsAndTracksMissingReports()
+    {
+        var meter = new UsageMeter();
+        var changes = 0;
+        meter.Changed += () => changes++;
+
+        meter.Add(4_300_000, complete: true);
+        meter.Add(86_000_000, complete: true);
+        Assert.Equal(0.0903, meter.Credits, 6);
+        Assert.False(meter.Incomplete);
+
+        meter.Add(null, complete: false);
+        Assert.True(meter.Incomplete);
+        Assert.Equal(3, meter.Calls);
+        Assert.Equal(3, changes);
+    }
+
+    [Theory]
+    [InlineData(0, false, "0 credits")]
+    [InlineData(0.0004, false, "<0.001 credits")]
+    [InlineData(0.0043, false, "0.0043 credits")]
+    [InlineData(0.0903, true, "0.09+ credits")]
+    [InlineData(1.234, false, "1.23 credits")]
+    public void Format_UsesTwoSignificantDigitsBelowOne(double credits, bool incomplete, string expected) =>
+        Assert.Equal(expected, UsageMeter.Format(credits, incomplete));
+}
+
+public class PolishCheckTests
+{
+    private static PolishIssue Issue(string type, string original, string corrected) => new()
+    {
+        Type = type, Tag = "t", TagZh = null, Pattern = "p", Original = original, Corrected = corrected, Explanation = "e", Translation = null,
+    };
+
+    [Theory]
+    [InlineData("I do have quite a few things to hand over, but personally, I hope we can finish soon.", "x", false)]
+    [InlineData("I do have quite a few things to hand over, but personally, I hope we can finish soon.", "", false)]
+    [InlineData("I do have quite a few things to hand over, but personally, I hope we can finish soon.", "I have a lot to hand over, but I hope we finish soon.", true)]
+    [InlineData("pls chk", "Please check.", true)]
+    public void IsPlausible_RejectsEmptyOrTruncatedRewrites(string original, string polished, bool expected) =>
+        Assert.Equal(expected, PolishCheck.IsPlausible(original, polished));
+
+    [Fact]
+    public void MeaningfulIssues_DropsNoOpChangesButKeepsSentences()
+    {
+        var kept = PolishCheck.MeaningfulIssues(
+        [
+            Issue("grammar", "extended the timeline", "extended the timeline."),
+            Issue("expression", "Hand over", "hand over"),
+            Issue("grammar", "restart pod", "restart the pod"),
+            Issue("sentence", "Same sentence.", "Same sentence."),
+        ]);
+
+        Assert.Equal(["restart pod", "Same sentence."], kept.Select(i => i.Original));
+    }
+}
+
 public class AppPathsTests
 {
     [Fact]

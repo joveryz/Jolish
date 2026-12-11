@@ -36,7 +36,7 @@ Three English versions with different tones (Formal / Casual / Concise), each wi
 ### 3.3 English input
 
 1. The Chinese translation is shown first (streamed) 📋
-2. A **[Polish & Review]** button (neutral style) — generated **only when clicked** (saves tokens and avoids reviewing English someone else wrote):
+2. **Polish & review runs automatically**, in parallel with the translation (separate sessions; each section retries on its own):
    - Polished English with a diff against the original 📋
    - Issue list: `[Type · Tag] ❌ original → ✅ corrected` + an explanation in Chinese, each with a checkbox (**all selected by default**)
    - Nothing is saved until **[Save]** is clicked; only the selected issues go into the review book
@@ -50,7 +50,6 @@ Three English versions with different tones (Formal / Casual / Concise), each wi
 │ ▸ Original                                     │
 │ Chinese                                     📋 │
 │ 我们需要讨论一下 ingress 的配置。              │
-│ [Polish & Review]                              │
 ├────────────────────────────────────────────────┤
 │ Polished (1)                                📋 │
 │ We need to discuss ~~about~~ the ingress config│
@@ -64,6 +63,7 @@ Three English versions with different tones (Formal / Casual / Concise), each wi
 ```
 
 - Appears next to the mouse cursor.
+- The header shows the AI credits this popup has used so far (all calls, including retries), from the SDK's per-call `AssistantUsageEvent` (`CopilotUsage.TotalNanoAiu`; 1 AIU = 1 AI credit = $0.01; verified against the model's token prices). A "+" means some call didn't report its cost. Measured for one English popup (translation + polish): ~0.54 credits with the default `claude-sonnet-5.5`, ~0.11 with `claude-haiku-5.5`; polishing is most of it.
 - Closes on Esc or when it loses focus; 📌 pins it open.
 - No "replace original text"; copy only.
 - **Light / Dark theme**: follows the Windows app theme by default (live), or can be forced to Light or Dark in Settings.
@@ -202,6 +202,7 @@ Tray → Settings, saved to `%APPDATA%\Jolish\settings.json`:
 
 - UI colors are always referenced dynamically (`DynamicResource` / `SetResourceReference`) so a theme switch updates open windows.
 - App icon (exe, tray, windows, popup title) is JoJo as the Fluent Emoji "Cat" (Color style) from [microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji), MIT license (`src/Jolish/Assets/fluentui-emoji-LICENSE.txt`). WPF can't render color emoji fonts, so the SVG was rendered once into `Assets/jolish.ico` (16–256 px) and `Assets/cat.png`. Resources use assembly-qualified pack URIs (`/Jolish;component/...`).
+- Polish output is sanity-checked (`PolishCheck`): an empty or truncated rewrite (e.g. the model returning a placeholder like `x`) is retried once and then reported as an error; issues whose correction doesn't change anything are dropped. Other corrections (including factual ones such as a wrong date) are shown; the user unchecks whatever shouldn't go into the review book.
 - Explanations keep common English technical terms in English.
 - The log at `%LOCALAPPDATA%\Jolish\jolish.log` records errors only — **never the selected text or model output**.
 

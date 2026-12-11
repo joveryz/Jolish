@@ -14,6 +14,7 @@ public partial class PopupWindow : Window
     private readonly string _text;
     private readonly TextLanguage _language;
     private readonly CancellationTokenSource _cts = new();
+    private readonly UsageMeter _usage = new();
     private Rect _workArea;
 
     internal PopupWindow(string selectedText)
@@ -22,6 +23,7 @@ public partial class PopupWindow : Window
 
         _text = selectedText.Length > App.MaxChars ? selectedText[..App.MaxChars] : selectedText;
         _language = LanguageDetector.Detect(_text);
+        _usage.Changed += () => Dispatcher.BeginInvoke(ShowUsage);
         SourceText.Text = _text;
         if (selectedText.Length > App.MaxChars)
         {
@@ -62,6 +64,12 @@ public partial class PopupWindow : Window
 
     internal bool IsPinned => PinButton.IsChecked == true;
 
+    private void ShowUsage()
+    {
+        UsageText.Text = UsageMeter.Format(_usage.Credits, _usage.Incomplete);
+        UsageText.Visibility = Visibility.Visible;
+    }
+
     private static AppSettings Settings => App.Current.Settings;
 
     internal void ShowNearCursor()
@@ -94,32 +102,26 @@ public partial class PopupWindow : Window
         Top = Math.Max(_workArea.Top, Math.Min(Top, _workArea.Bottom - ActualHeight));
     }
 
-    // ---------- English → Chinese (+ optional polish) ----------
+    // ---------- English → Chinese + polish ----------
 
     private async Task RunEnToZhAsync()
     {
+        var translationPanel = new StackPanel();
+        var polishPanel = new StackPanel();
+        ResultPanel.Children.Add(translationPanel);
+        ResultPanel.Children.Add(polishPanel);
+        // Separate sessions run side by side; each section fills in (or retries) on its own.
+        await Task.WhenAll(RunTranslationAsync(translationPanel), RunPolishAsync(polishPanel));
+    }
+
+    private async Task RunTranslationAsync(StackPanel host)
+    {
+        host.Children.Clear();
         var output = ResultTextBox("Translating…", muted: true);
         var copy = CopyButton(() => output.Text);
         copy.IsEnabled = false;
         var section = Section("🌐 Chinese", output, copy);
-        ResultPanel.Children.Add(section);
-
-        var polishButton = new Button
-        {
-            Content = "Polish & Review",
-            Style = (Style)FindResource("SecondaryButton"),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            Margin = new Thickness(0, 14, 0, 0),
-            ToolTip = "Polish English you wrote and point out issues; you choose which ones to save to the review book",
-        };
-        var polishPanel = new StackPanel();
-        polishButton.Click += async (_, _) =>
-        {
-            polishButton.Visibility = Visibility.Collapsed;
-            await RunPolishAsync(polishPanel);
-        };
-        ResultPanel.Children.Add(polishButton);
-        ResultPanel.Children.Add(polishPanel);
+        host.Children.Add(section);
 
         await RunWithErrorAsync(section, async () =>
         {
@@ -135,12 +137,12 @@ public partial class PopupWindow : Window
                     }
 
                     output.AppendText(delta);
-                }), _cts.Token);
+                }), _usage, _cts.Token);
             await Dispatcher.InvokeAsync(() => { });  // flush queued deltas before replacing with the final text
             output.Text = result;
             output.SetResourceReference(ForegroundProperty, "Jolish.Text");
             copy.IsEnabled = true;
-        }, retry: () => { ResultPanel.Children.Clear(); _ = RunEnToZhAsync(); });
+        }, retry: () => _ = RunTranslationAsync(host));
     }
 
     private async Task RunPolishAsync(StackPanel host)
@@ -152,13 +154,13 @@ public partial class PopupWindow : Window
         await RunWithErrorAsync(section, async () =>
         {
             var system = Prompts.BuildPolishSystem(Settings.EffectivePolish, App.Current.Review.GetPolishContext());
-            var result = await App.Current.Copilot.PolishAsync(_text, Settings.Model, system, _cts.Token);
+            var result = await App.Current.Copilot.PolishAsync(_text, Settings.Model, system, _usage, _cts.Token);
 
             host.Children.Clear();
             var diff = WordDiff.Compute(_text, result.Polished);
             host.Children.Add(Section($"✍️ Polished ({WordDiff.CountChanges(diff)})", DiffBlock(diff), CopyButton(() => result.Polished)));
 
-            var issues = result.Issues.Where(i => !string.IsNullOrWhiteSpace(i.Corrected)).ToList();
+            var issues = result.Issues;
             var issuesPanel = new StackPanel();
             if (issues.Count == 0)
             {
@@ -271,7 +273,7 @@ public partial class PopupWindow : Window
 
         await RunWithErrorAsync(section, async () =>
         {
-            var result = await App.Current.Copilot.TranslateToEnglishAsync(_text, Settings.Model, Settings.EffectiveZhToEn, _cts.Token);
+            var result = await App.Current.Copilot.TranslateToEnglishAsync(_text, Settings.Model, Settings.EffectiveZhToEn, _usage, _cts.Token);
             list.Children.Clear();
             foreach (var v in result.Versions)
             {

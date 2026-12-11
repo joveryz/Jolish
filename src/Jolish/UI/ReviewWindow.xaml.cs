@@ -149,7 +149,7 @@ public partial class ReviewWindow : Window
         if (filtered.Count == 0)
         {
             BrowseList.Children.Add(Muted(_entries.Count == 0
-                ? "Nothing here yet. Select English you wrote, press the hotkey, click \"Polish & Review\", then \"Save\"."
+                ? "Nothing here yet. Select English you wrote, press the hotkey, keep the issues you want checked, then click \"Save\"."
                 : "No items match the filters."));
             return;
         }
