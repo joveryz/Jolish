@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -21,6 +22,8 @@ public partial class App : Application
     private bool _readingSelection;
     private bool _paused;
 
+    /// <summary>Set by Program when another instance holds the single-instance mutex.</summary>
+    internal static bool AlreadyRunning { get; set; }
     internal static new App Current => (App)Application.Current!;
 
     internal AppSettings Settings { get; private set; } = new();
@@ -29,10 +32,25 @@ public partial class App : Application
 
     internal bool IsPaused => _paused;
 
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+        // Grayscale text antialiasing, like WPF. TextOptions is not an AvaloniaProperty, so a style can't set it;
+        // set it per window and let it inherit down the tree.
+        Control.LoadedEvent.AddClassHandler<Window>((window, _) => TextOptions.SetTextRenderingMode(window, TextRenderingMode.Antialias));
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
+        if (AlreadyRunning)
+        {
+            ApplyTheme(AppSettings.Load().Theme);
+            Toast.Show($"Jolish is already running (see the {(OperatingSystem.IsMacOS() ? "menu bar" : "tray")}).");
+            DispatcherTimer.RunOnce(Shutdown, TimeSpan.FromSeconds(4.5));
+            base.OnFrameworkInitializationCompleted();
+            return;
+        }
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.Exit += (_, _) => OnExit();
@@ -129,7 +147,6 @@ public partial class App : Application
             Menu = menu,
             IsVisible = true,
         };
-        _tray.Clicked += (_, _) => OpenReview();
         TrayIcon.SetIcons(this, [_tray]);
 
         static NativeMenuItem Item(string header, Action action)

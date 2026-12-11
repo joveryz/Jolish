@@ -3,7 +3,7 @@
         x:Class="Jolish.Desktop.UI.AskWindow"
         Title="Jolish · Ask"
         Icon="avares://Jolish.Desktop/Assets/jolish.ico"
-        Width="560" Height="620" MinWidth="380" MinHeight="320"
+        Width="545" Height="583" MinWidth="380" MinHeight="320"
         WindowStartupLocation="CenterScreen"
         FontSize="14">
     <DockPanel Margin="14">

@@ -34,4 +34,11 @@
     <PackageReference Include="SharpHook" Version="8.0.3" />
   </ItemGroup>
 
+  <!-- SkiaSharp / HarfBuzzSharp ship native .pdb files (~100 MB) beside their DLLs; only useful for debugging native code. -->
+  <Target Name="ExcludePackagePdbsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' and '%(ResolvedFileToPublish.NuGetPackageId)' != ''" />
+    </ItemGroup>
+  </Target>
+
 </Project>

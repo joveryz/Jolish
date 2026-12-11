@@ -3,7 +3,7 @@
         x:Class="Jolish.Desktop.UI.EditEntryWindow"
         Title="Edit entry"
         Icon="avares://Jolish.Desktop/Assets/jolish.ico"
-        Width="480" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        Width="465" SizeToContent="Height" CanResize="False" CanMinimize="False" CanMaximize="False" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         FontSize="13">
     <StackPanel Margin="16">
@@ -11,7 +11,7 @@
 
         <TextBlock Text="Tag" FontWeight="SemiBold" />
         <ComboBox x:Name="GrammarTagBox" Margin="0,4,0,0" HorizontalAlignment="Stretch" />
-        <AutoCompleteBox x:Name="ScenarioTagBox" Margin="0,4,0,0" FilterMode="ContainsOrdinal" />
+        <ComboBox x:Name="ScenarioTagBox" Margin="0,4,0,0" HorizontalAlignment="Stretch" IsEditable="True" />
 
         <StackPanel x:Name="TagZhPanel" Margin="0,12,0,0">
             <TextBlock Text="Tag (Chinese)" FontWeight="SemiBold" />

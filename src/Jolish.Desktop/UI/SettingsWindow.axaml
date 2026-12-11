@@ -3,7 +3,7 @@
         x:Class="Jolish.Desktop.UI.SettingsWindow"
         Title="Jolish Settings"
         Icon="avares://Jolish.Desktop/Assets/jolish.ico"
-        Width="620" SizeToContent="Height" MaxHeight="900" CanResize="False"
+        Width="605" SizeToContent="Height" MaxHeight="900" CanResize="False" CanMinimize="False" CanMaximize="False"
         WindowStartupLocation="CenterScreen"
         FontSize="13">
     <DockPanel Margin="16">

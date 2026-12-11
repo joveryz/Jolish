@@ -63,7 +63,7 @@ Right-click the tray cat for **Ask…**, **Review…**, **Open review.md**, **Se
 - **Windows**: double-click **`start-desktop.cmd`** (publishes into `publish-desktop\`), or `dotnet run --project src\Jolish.Desktop`.
 - **macOS** (needs the .NET 10 SDK and the Copilot CLI): run `./build-mac.sh` in the repo. It builds `publish-mac/Jolish.app`, signs it ad hoc and starts it as a menu-bar app. Sign in with the command from the menu-bar item **Copy sign-in command**. Grant Jolish **Accessibility** (and **Input Monitoring** if asked) in System Settings → Privacy & Security, for the hotkeys and reading the selection; after a rebuild, remove the old Jolish entry and add it again.
 
-Differences from the Windows app: the selection is always read by simulating copy (`Ctrl+C` / `⌘C`); the clipboard's text is restored afterwards, other clipboard content (e.g. images) is not. Clicking the tray icon opens the Review window.
+Differences from the Windows app: the selection is always read by simulating copy (`Ctrl+C` / `⌘C`); the clipboard's text is restored afterwards, other clipboard content (e.g. images) is not. Clicking the tray icon doesn't open the Review window; use the tray menu.
 
 ## Settings
 

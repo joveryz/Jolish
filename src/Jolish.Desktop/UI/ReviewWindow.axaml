@@ -3,7 +3,7 @@
         x:Class="Jolish.Desktop.UI.ReviewWindow"
         Title="Jolish · Review"
         Icon="avares://Jolish.Desktop/Assets/jolish.ico"
-        Width="700" Height="800" MinWidth="480" MinHeight="420"
+        Width="665" Height="743" MinWidth="480" MinHeight="420"
         WindowStartupLocation="CenterScreen"
         FontSize="14">
     <DockPanel Margin="16">

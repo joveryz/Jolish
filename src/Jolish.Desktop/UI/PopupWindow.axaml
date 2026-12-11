@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Jolish.Desktop.UI.PopupWindow"
         Title="Jolish"
-        Width="500" SizeToContent="Height" CanResize="False"
+        Width="480" SizeToContent="Height" CanResize="False"
         WindowDecorations="None" ShowInTaskbar="False" Topmost="True"
         Background="Transparent" TransparencyLevelHint="Transparent"
         WindowStartupLocation="Manual"
@@ -27,7 +27,10 @@
             </Border>
             <ScrollViewer MaxHeight="620" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="14,8,18,14">
-                    <Expander x:Name="SourceExpander" Header="Original" HorizontalAlignment="Stretch" FontSize="12">
+                    <Expander x:Name="SourceExpander" HorizontalAlignment="Stretch" FontSize="12">
+                        <Expander.Header>
+                            <TextBlock Text="Original" Foreground="{DynamicResource Jolish.Muted}" />
+                        </Expander.Header>
                         <SelectableTextBlock x:Name="SourceText" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Jolish.Muted}" />
                     </Expander>
                     <TextBlock x:Name="TruncatedNote" IsVisible="False" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
