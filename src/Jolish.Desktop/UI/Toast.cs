@@ -8,7 +8,7 @@ namespace Jolish.Desktop.UI;
 
 /// <summary>
 /// A small notification near the bottom-right of the primary screen. Avalonia has no tray balloon API,
-/// so this stands in for the WPF app's balloon tips.
+/// so this stands in for tray balloon tips.
 /// </summary>
 internal sealed class Toast : Window
 {

@@ -62,26 +62,6 @@ public class WordDiffTests
     }
 }
 
-public class HotkeyGestureTests
-{
-    [Theory]
-    [InlineData("Ctrl+Alt+T", "Ctrl+Alt+T")]
-    [InlineData("alt + shift + 1", "Alt+Shift+1")]
-    public void TryParse_RoundTrips(string input, string expected)
-    {
-        Assert.True(HotkeyGesture.TryParse(input, out var g));
-        Assert.Equal(expected, g.ToString());
-    }
-
-    [Theory]
-    [InlineData("T")]
-    [InlineData("Shift+T")]
-    [InlineData("Ctrl+Alt")]
-    [InlineData("Ctrl+T+Y")]
-    public void TryParse_RejectsUnsafeOrInvalid(string input) =>
-        Assert.False(HotkeyGesture.TryParse(input, out _));
-}
-
 public class ReviewStoreTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 12, 10, 20, 0, 0, TimeSpan.FromHours(-8));

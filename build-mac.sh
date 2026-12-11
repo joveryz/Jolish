@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run on a Mac: builds the cross-platform Jolish (Avalonia, Release) into ./publish-mac/Jolish.app,
+# Run on a Mac: builds Jolish (Avalonia, Release) into ./publish-mac/Jolish.app,
 # signs it ad hoc, stops the running instance and starts the new one.
 # Requires the .NET 10 SDK. Usage: ./build-mac.sh [arm64|x64]   (default: this Mac's architecture)
 set -euo pipefail

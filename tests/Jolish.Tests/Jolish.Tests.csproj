@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0-windows</TargetFramework>
-    <UseWPF>true</UseWPF>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -20,7 +19,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Jolish\Jolish.csproj" />
     <ProjectReference Include="..\..\src\Jolish.Core\Jolish.Core.csproj" />
     <ProjectReference Include="..\..\src\Jolish.Desktop\Jolish.Desktop.csproj" />
   </ItemGroup>

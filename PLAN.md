@@ -1,11 +1,11 @@
 # Jolish — Select-to-translate + English polishing app — Plan
 
-> Status: MVP implemented (`src/Jolish`) and verified end to end.
+> Status: MVP implemented (`src/Jolish.Desktop`, Windows + macOS) and verified end to end on Windows.
 > Name: **Jolish** = Jo (JoJo the cat) + English / polish
 
 ## 1. Goal
 
-Select any text on Windows and press one hotkey:
+Select any text on Windows or macOS and press one hotkey:
 
 - **Chinese** → translated into English
 - **English** → translated into Chinese; optionally polished, with feedback on my mistakes saved to a review book for daily review
@@ -18,7 +18,7 @@ Select any text on Windows and press one hotkey:
 | Account | Company Copilot seat | Work use; enterprise data protection |
 | Billing | Tokens charged as GitHub AI Credits (usage-based billing since 2026-06) | One translation ≈ 0.1 credit; negligible for personal use |
 | Deployment | Local only | Reading the selection must happen locally; the cloud adds token management and possibly a security review |
-| Stack | C# / .NET + WPF | Native Windows: hotkey, UI Automation, single exe |
+| Stack | C# / .NET + Avalonia, SharpHook | One codebase for Windows and macOS (see §8) |
 | Language | All UI, code, logs and docs in English | Only the Chinese translation output and the polish explanations are in Chinese |
 
 ## 3. Interaction
@@ -66,7 +66,7 @@ Three English versions with different tones (Formal / Casual / Concise), each wi
 - The header shows the AI credits this popup has used so far (all calls, including retries), from the SDK's per-call `AssistantUsageEvent` (`CopilotUsage.TotalNanoAiu`; 1 AIU = 1 AI credit = $0.01; verified against the model's token prices). A "+" means some call didn't report its cost. Measured for one English popup (translation + polish): ~0.54 credits with the default `claude-sonnet-5.5`, ~0.11 with `claude-haiku-5.5`; polishing is most of it.
 - Closes on Esc or when it loses focus; 📌 pins it open.
 - No "replace original text"; copy only.
-- **Light / Dark theme**: follows the Windows app theme by default (live), or can be forced to Light or Dark in Settings.
+- **Light / Dark theme**: follows the system theme by default (live), or can be forced to Light or Dark in Settings.
 
 ### 3.5 Ask window
 
@@ -177,14 +177,14 @@ Tray → Review… (or the popup's "Open review book" link). One window, reused.
 
 ## 5. Settings
 
-Tray → Settings, saved to `%APPDATA%\Jolish\settings.json`:
+Tray → Settings, saved to `settings.json` in Jolish's settings folder (`%APPDATA%\Jolish` on Windows):
 
 - Model: drop-down of the models available to the account (with price tier); default = chosen by Copilot
 - Hotkeys: translate (default `Ctrl+Alt+Q`) and ask (default `Ctrl+Alt+W`); they must differ
 - Theme: System / Light / Dark (previews live; Cancel reverts)
 - Review book folder
 - Prompt templates (advanced; stored only when they differ from the built-in defaults)
-- Start with Windows
+- Start with Windows / Start at login (macOS LaunchAgent)
 
 ## 6. Technical design
 
@@ -193,27 +193,27 @@ Projects:
 | Project | Target | Contents |
 |---|---|---|
 | `src/Jolish.Core` | `net10.0` (any OS) | Settings, prompts, language detection, word diff, review book (store, grouping, markdown, flashcard deck), polish checks, credit metering, Copilot access (`CopilotService`, `ChatSession`), review-repo sync. No UI and no OS APIs |
-| `src/Jolish` | `net10.0-windows` | The Windows app: WPF UI, tray, global hotkey, selection reading, start-with-Windows |
-| `src/Jolish.Desktop` | `net10.0` (Windows + macOS) | The cross-platform app in progress: Avalonia UI, SharpHook hotkeys (see §8) |
-| `tests/Jolish.Tests` | `net10.0-windows` | Unit tests for both |
+| `src/Jolish.Desktop` | `net10.0` (Windows + macOS) | The app: Avalonia UI, tray / menu-bar icon, SharpHook hotkeys, selection reading, start at login |
+| `tests/Jolish.Tests` | `net10.0` | Unit tests |
 
-`Jolish.Core` references the Copilot SDK for its API only (`ExcludeAssets="build"`); each app references the package directly so its build targets put exactly one Copilot runtime into that app's output.
+`Jolish.Core` references the Copilot SDK for its API only (`ExcludeAssets="build"`); the app references the package directly, so the package's build targets pick the Copilot runtime for the app's RuntimeIdentifier (a cross-publish from Windows to `osx-arm64` gets the macOS runtime).
 
 | Module | Responsibility |
 |---|---|
-| `HotkeyService` | Global hotkey via Win32 `RegisterHotKey` on a message-only window |
-| `SelectionReader` | Reads the selection via UI Automation `TextPattern`; falls back to simulating Ctrl+C and restores the clipboard |
+| `GlobalInput` | SharpHook global keyboard hook: matches the configured hotkeys (and suppresses them), tracks the mouse position, simulates Ctrl+C / ⌘C |
+| `SelectionReader` | Reads the selection by simulating copy, then restores the clipboard's text |
 | `LanguageDetector` | Chinese vs. English by CJK share in word-equivalents |
-| `CopilotService` | One long-lived `CopilotClient` (`Mode = Empty`, in-process runtime, data in `%LOCALAPPDATA%\Jolish\copilot`, separate from the CLI's `~/.copilot`). A fresh session per request (system prompt `Replace`, `AvailableTools = []`), deleted afterwards, so tokens never accumulate. English → Chinese is streamed; Chinese → English and polishing use the SDK's structured output (`SendAndWaitAsync<T>`, strict JSON schema). The Ask window keeps one `ChatSession` per conversation and deletes it on New chat / close |
+| `CopilotService` | One long-lived `CopilotClient` (`Mode = Empty`, in-process runtime, data in Jolish's own `copilot` folder, separate from the CLI's `~/.copilot`). A fresh session per request (system prompt `Replace`, `AvailableTools = []`), deleted afterwards, so tokens never accumulate. English → Chinese is streamed; Chinese → English and polishing use the SDK's structured output (`SendAndWaitAsync<T>`, strict JSON schema). The Ask window keeps one `ChatSession` per conversation and deletes it on New chat / close |
 | `AskWindow` | Multi-turn Ask chat |
 | `ReviewStore` / `ReviewBook` / `ReviewMarkdown` | Read/write `review.jsonl` (merge, edit, delete, mastered), shared grouping/filtering, regenerate `review.md` |
 | `ReviewWindow` / `EditEntryWindow` / `ReviewDeck` | Built-in review book: browse, edit, flashcards |
 | `PopupWindow` | Borderless popup, diff rendering, copy buttons |
-| `ThemeManager` | Sets WPF Fluent `Application.ThemeMode` for standard controls and swaps the app palette (`UI/Themes/Light.xaml`, `Dark.xaml`); follows the Windows theme via `SystemEvents.UserPreferenceChanged` |
-| `TrayIcon` / `SettingsWindow` | Tray menu (Ask / Review / Open review.md / Settings / Pause / Reconnect / Copy sign-in command / Exit) and settings UI |
+| `App` | Tray menu (Ask / Review / Open review.md / Settings / Pause / Reconnect / Copy sign-in command / Exit), theme (`RequestedThemeVariant`; the palette lives in `ThemeDictionaries`, so `System` follows the OS live), single instance |
+| `SettingsWindow` / `Toast` / `StartupRegistration` | Settings UI; notifications (Avalonia has no tray balloons); start at login (Windows `Run` registry key / macOS LaunchAgent) |
 
-- UI colors are always referenced dynamically (`DynamicResource` / `SetResourceReference`) so a theme switch updates open windows.
-- App icon (exe, tray, windows, popup title) is JoJo as the Fluent Emoji "Cat" (Color style) from [microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji), MIT license (`src/Jolish/Assets/fluentui-emoji-LICENSE.txt`). WPF can't render color emoji fonts, so the SVG was rendered once into `Assets/jolish.ico` (16–256 px) and `Assets/cat.png`. Resources use assembly-qualified pack URIs (`/Jolish;component/...`).
+- UI colors are always referenced dynamically (`DynamicResource`, or `Ui.Res` in code) so a theme switch updates open windows. Fluent's own control colors are overridden only for fills and borders, to match the palette.
+- Chinese text uses explicit font fallbacks (`FontManagerOptions.FontFallbacks`: PingFang SC, Microsoft YaHei UI); a comma-separated `FontFamily` isn't a per-character fallback chain in Avalonia, and the OS fallback on Windows can pick a Japanese font.
+- App icon (exe, tray, windows, popup title) is JoJo as the Fluent Emoji "Cat" (Color style) from [microsoft/fluentui-emoji](https://github.com/microsoft/fluentui-emoji), MIT license (`src/Jolish.Desktop/Assets/fluentui-emoji-LICENSE.txt`), rendered once into `Assets/jolish.ico` (16–256 px) and `Assets/cat.png`; `Assets/jolish.icns` (macOS) is built from the `.ico`'s PNGs.
 - Polish output is sanity-checked (`PolishCheck`): an empty or truncated rewrite (e.g. the model returning a placeholder like `x`) is retried once and then reported as an error; issues whose correction doesn't change anything are dropped. Other corrections (including factual ones such as a wrong date) are shown; the user unchecks whatever shouldn't go into the review book.
 - Explanations keep common English technical terms in English.
 - The log at `%LOCALAPPDATA%\Jolish\jolish.log` records errors only — **never the selected text or model output**.
@@ -223,31 +223,32 @@ Projects:
 - A dedicated phone app — read `review.md` in the private `jolish-data` repo with the GitHub mobile app instead
 - Replacing the original text, a floating icon on selection, OCR, cloud hosting
 
-## 8. macOS (in progress)
+## 8. Windows + macOS
 
-Goal: one codebase for Windows and macOS. The Windows app keeps working at every step; nothing replaces it until the new one reaches parity.
+Goal: one codebase for Windows and macOS. Done in steps; the original WPF app (Windows only) kept working until the new one reached parity.
 
-1. ✅ **Extract `Jolish.Core`** — platform-independent code in its own `net10.0` project; the Windows app references it. No behavior change.
-2. **Avalonia UI** — a new `src/Jolish.Desktop` app (Avalonia 12: cross-platform XAML, Fluent theme with light/dark via theme-variant resources, tray / menu-bar icon) beside the WPF app. **SharpHook** (MIT; bundles a libuiohook fork, LGPL v3) provides the global hotkey and simulated copy on both Windows and macOS — chosen over native APIs per platform to keep one code path. Note: it is a low-level keyboard hook (it sees every key press; Jolish only matches its hotkeys), which corporate endpoint security may flag.
-   - ✅ 2a. Skeleton: tray menu, Settings, Ask (with credits), theme switching, Copilot connection, review-book sync, start at login (Windows registry / macOS LaunchAgent).
-   - ✅ 2b. SharpHook hotkeys (matching hotkeys are suppressed so other apps don't receive them) + reading the selection by simulated Ctrl+C / ⌘C (only the clipboard's text is restored; no UI Automation path) + the translate/polish popup.
-   - ✅ 2c. Review window, entry editing, flashcards (opened from the tray menu).
-   - ✅ 2d. Packaging: `start-desktop.cmd` (Windows, `publish-desktop\`, win-x64 only) and `build-mac.sh` (run on a Mac: self-contained publish into `publish-mac/Jolish.app` with `Info.plist` `LSUIElement` = menu-bar only, `Assets/jolish.icns` built from the `.ico`'s PNGs, ad-hoc `codesign`). Then compare with the WPF app and decide whether to retire it.
-3. **macOS checks** (needs testing on a Mac): menu-bar icon, SharpHook with the Accessibility / Input Monitoring permission, popup position (hook mouse coordinates vs. display scaling), start at login (LaunchAgent), sign-in under `COPILOT_HOME`.
+1. ✅ **Extract `Jolish.Core`** — platform-independent code in its own `net10.0` project. No behavior change.
+2. ✅ **Avalonia UI** — `src/Jolish.Desktop` (Avalonia 12: cross-platform XAML, Fluent theme with light/dark via theme-variant resources, tray / menu-bar icon). **SharpHook** (MIT; bundles a libuiohook fork, LGPL v3) provides the global hotkey and simulated copy on both Windows and macOS — chosen over native APIs per platform to keep one code path. Note: it is a low-level keyboard hook (it sees every key press; Jolish only matches its hotkeys), which corporate endpoint security may flag.
+   - 2a. Skeleton: tray menu, Settings, Ask (with credits), theme switching, Copilot connection, review-book sync, start at login (Windows registry / macOS LaunchAgent).
+   - 2b. SharpHook hotkeys (matching hotkeys are suppressed so other apps don't receive them) + reading the selection by simulated Ctrl+C / ⌘C (only the clipboard's text is restored; no UI Automation path) + the translate/polish popup.
+   - 2c. Review window, entry editing, flashcards (opened from the tray menu).
+   - 2d. Packaging: `start.cmd` (Windows, `publish\`, win-x64 only) and `build-mac.sh` (run on a Mac: self-contained publish into `publish-mac/Jolish.app` with `Info.plist` `LSUIElement` = menu-bar only, ad-hoc `codesign`).
+3. ✅ **Retired the WPF app** after a side-by-side screenshot comparison. Lost with it on Windows: hotkey-conflict detection (`RegisterHotKey`) and reading the selection through UI Automation without touching the clipboard.
+4. **macOS checks** (needs testing on a Mac): menu-bar icon, SharpHook with the Accessibility / Input Monitoring permission, popup position (hook mouse coordinates vs. display scaling), start at login (LaunchAgent), sign-in under `COPILOT_HOME`.
    - Personal use needs no Apple signing (ad hoc is enough when built on the same Mac); distributing to others needs a Developer ID, signing and notarization.
 
 Not chosen: a separate Swift app (the Copilot SDK has no Swift version, and every feature would be built twice); a Shortcuts + command-line tool (cheap, but loses the popup, diff, review selection and Review window).
 
 ## 9. Development and running
 
-- Toolchain: the .NET SDK installed with Visual Studio (11.x) works; the app targets `net10.0-windows`, `Jolish.Core` targets `net10.0`.
+- Toolchain: .NET SDK 10 or later (on Windows, the one installed with Visual Studio works); all projects target `net10.0`.
 - Build: `dotnet build`
 - Test: `dotnet test`
-- Run: `dotnet run --project src\Jolish`
-- **Sign-in prerequisite**: Jolish uses the SDK's `Empty` mode, which disables the system keychain (`COPILOT_DISABLE_KEYTAR=1`) and keeps credentials under Jolish's own `COPILOT_HOME` (`%LOCALAPPDATA%\Jolish\copilot`). A regular `copilot login` (stored in Windows Credential Manager) is therefore **not visible** to Jolish. Sign in once from your own PowerShell (tray menu → "Copy sign-in command" copies it):
+- Run: `dotnet run --project src\Jolish.Desktop` (or `start.cmd` / `build-mac.sh`)
+- **Sign-in prerequisite**: Jolish uses the SDK's `Empty` mode, which disables the system keychain (`COPILOT_DISABLE_KEYTAR=1`) and keeps credentials under Jolish's own `COPILOT_HOME` (`%LOCALAPPDATA%\Jolish\copilot` on Windows). A regular `copilot login` (stored in the system keychain, e.g. Windows Credential Manager) is therefore **not visible** to Jolish. Sign in once from your own terminal (tray menu → "Copy sign-in command" copies the right command for the OS). On Windows:
 
   ```powershell
   $env:COPILOT_HOME="$env:LOCALAPPDATA\Jolish\copilot"; $env:COPILOT_DISABLE_KEYTAR="1"; copilot login
   ```
 
-  Trade-off: full isolation from the CLI's sign-in and history, at the cost of the token being stored as a file in that folder instead of Credential Manager. Only the current Windows user can access the folder; don't sync or copy it elsewhere.
+  Trade-off: full isolation from the CLI's sign-in and history, at the cost of the token being stored as a file in that folder instead of the keychain. Only the current user can access the folder; don't sync or copy it elsewhere.

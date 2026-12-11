@@ -14,7 +14,7 @@ internal enum HotkeyModifiers
 }
 
 /// <summary>
-/// A global hotkey such as "Ctrl+Alt+Q" — the same text format as the Windows app's settings.json.
+/// A global hotkey such as "Ctrl+Alt+Q", in the text format stored in settings.json.
 /// Keys are letters, digits and F1–F24; at least Ctrl, Alt or Meta is required so it can't swallow normal typing.
 /// </summary>
 internal readonly record struct Hotkey(HotkeyModifiers Modifiers, string Key)
@@ -102,7 +102,7 @@ internal readonly record struct Hotkey(HotkeyModifiers Modifiers, string Key)
             return upper;
         }
 
-        // "D1" is the WPF/Avalonia name for the 1 key.
+        // "D1" is the Avalonia name for the 1 key.
         if (upper.Length == 2 && upper[0] == 'D' && char.IsAsciiDigit(upper[1]))
         {
             return upper[1..];

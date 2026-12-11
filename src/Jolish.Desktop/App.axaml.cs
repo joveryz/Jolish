@@ -35,7 +35,7 @@ public partial class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
-        // Grayscale text antialiasing, like WPF. TextOptions is not an AvaloniaProperty, so a style can't set it;
+        // Grayscale text antialiasing (no color fringes). TextOptions is not an AvaloniaProperty, so a style can't set it;
         // set it per window and let it inherit down the tree.
         Control.LoadedEvent.AddClassHandler<Window>((window, _) => TextOptions.SetTextRenderingMode(window, TextRenderingMode.Antialias));
     }

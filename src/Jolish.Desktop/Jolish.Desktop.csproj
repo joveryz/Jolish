@@ -7,15 +7,15 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Jolish.Desktop</RootNamespace>
-    <ApplicationIcon>..\Jolish\Assets\jolish.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\jolish.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Shared with the WPF app; Fluent Emoji "Cat", MIT license. -->
-    <AvaloniaResource Include="..\Jolish\Assets\jolish.ico" Link="Assets\jolish.ico" />
-    <AvaloniaResource Include="..\Jolish\Assets\cat.png" Link="Assets\cat.png" />
-    <None Include="..\Jolish\Assets\fluentui-emoji-LICENSE.txt" Link="Assets\fluentui-emoji-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Fluent Emoji "Cat", MIT license. -->
+    <AvaloniaResource Include="Assets\jolish.ico" />
+    <AvaloniaResource Include="Assets\cat.png" />
+    <None Update="Assets\fluentui-emoji-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

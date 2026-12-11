@@ -191,8 +191,7 @@ DocProject/Help/html
 
 # Click-Once directory
 publish/
-# Jolish.Desktop output (start-desktop.cmd, build-mac.sh)
-publish-desktop/
+# build-mac.sh output
 publish-mac/
 
 # Publish Web Output
