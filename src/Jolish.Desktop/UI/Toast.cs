@@ -12,7 +12,7 @@ namespace Jolish.Desktop.UI;
 /// </summary>
 internal sealed class Toast : Window
 {
-    private Toast(string message, bool isError)
+    internal Toast(string message, bool isError)
     {
         WindowDecorations = WindowDecorations.None;
         Topmost = true;

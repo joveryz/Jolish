@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Jolish.Core/Jolish.Core.csproj" />
     <Project Path="src/Jolish.Desktop/Jolish.Desktop.csproj" />
+    <Project Path="src/Jolish.Screenshots/Jolish.Screenshots.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Jolish.Tests/Jolish.Tests.csproj" />

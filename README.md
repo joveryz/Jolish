@@ -90,12 +90,16 @@ jolish-data\           (or jolish\data\)
 ```powershell
 dotnet build
 dotnet test
+dotnet run --project src\Jolish.Screenshots   # renders every window (Light + Dark) into screenshots\
 ```
+
+`Jolish.Screenshots` renders the windows off screen (Avalonia.Headless) with a sample review book in a temp folder and your settings (never saved). The Popup and Ask windows call Copilot (about 1–3 AI credits); add `--no-ai` to skip them, `--out DIR` to change the folder. On Windows, double-click **`gen-screenshots-win.cmd`** to render into `screenshots-win\`.
 
 | Path | Contents |
 |---|---|
 | `src/Jolish.Core` | Platform-independent: settings, prompts, language detection, word diff, review book, Copilot SDK client, review-repo sync |
 | `src/Jolish.Desktop` | The app (Avalonia + SharpHook, Windows and macOS): popup, Ask / Review / Settings windows, tray, themes, global hotkey, selection reading |
+| `src/Jolish.Screenshots` | Off-screen screenshots of every window, for reviewing UI changes |
 | `tests/Jolish.Tests` | Unit tests |
 | `PLAN.md` | Design notes and decisions |
 

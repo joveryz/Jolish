@@ -11,6 +11,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Jolish.Desktop" />
     <InternalsVisibleTo Include="Jolish.Tests" />
+    <InternalsVisibleTo Include="Jolish.Screenshots" />
   </ItemGroup>
 
   <ItemGroup>

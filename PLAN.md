@@ -194,6 +194,7 @@ Projects:
 |---|---|---|
 | `src/Jolish.Core` | `net10.0` (any OS) | Settings, prompts, language detection, word diff, review book (store, grouping, markdown, flashcard deck), polish checks, credit metering, Copilot access (`CopilotService`, `ChatSession`), review-repo sync. No UI and no OS APIs |
 | `src/Jolish.Desktop` | `net10.0` (Windows + macOS) | The app: Avalonia UI, tray / menu-bar icon, SharpHook hotkeys, selection reading, start at login |
+| `src/Jolish.Screenshots` | `net10.0` | Renders every window off screen into PNGs (see §9) |
 | `tests/Jolish.Tests` | `net10.0` | Unit tests |
 
 `Jolish.Core` references the Copilot SDK for its API only (`ExcludeAssets="build"`); the app references the package directly, so the package's build targets pick the Copilot runtime for the app's RuntimeIdentifier (a cross-publish from Windows to `osx-arm64` gets the macOS runtime).
@@ -245,6 +246,7 @@ Not chosen: a separate Swift app (the Copilot SDK has no Swift version, and ever
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Run: `dotnet run --project src\Jolish.Desktop` (or `start-win.cmd` / `start-mac.sh`)
+- Screenshots: `dotnet run --project src\Jolish.Screenshots [-- --no-ai] [--out DIR]` renders every window in Light and Dark with Avalonia.Headless (Skia, 2× scale, no OS title bar) into `screenshots\`: a seeded review book in a temp folder, the user's settings (never saved), and real Copilot calls for the Popup and Ask windows unless `--no-ai`. Works without touching the screen, so it can run while you use the machine. `gen-screenshots-win.cmd` runs it into `screenshots-win\`.
 - **Sign-in prerequisite**: Jolish uses the SDK's `Empty` mode, which disables the system keychain (`COPILOT_DISABLE_KEYTAR=1`) and keeps credentials under Jolish's own `COPILOT_HOME` (`%LOCALAPPDATA%\Jolish\copilot` on Windows). A regular `copilot login` (stored in the system keychain, e.g. Windows Credential Manager) is therefore **not visible** to Jolish. Sign in once from your own terminal (tray menu → "Copy sign-in command" copies the right command for the OS). On Windows:
 
   ```powershell

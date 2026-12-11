@@ -194,6 +194,9 @@ publish/
 # build-win.cmd / build-mac.sh output
 publish-win/
 publish-mac/
+# Jolish.Screenshots output (shows local paths and settings)
+/screenshots/
+screenshots-win/
 
 # Publish Web Output
 *.[Pp]ublish.xml

@@ -26,9 +26,9 @@ public partial class App : Application
     internal static bool AlreadyRunning { get; set; }
     internal static new App Current => (App)Application.Current!;
 
-    internal AppSettings Settings { get; private set; } = new();
+    internal AppSettings Settings { get; set; } = new();
     internal CopilotService Copilot { get; } = new();
-    internal ReviewStore Review { get; private set; } = new(AppPaths.DefaultReviewDir);
+    internal ReviewStore Review { get; set; } = new(AppPaths.DefaultReviewDir);
 
     internal bool IsPaused => _paused;
 
