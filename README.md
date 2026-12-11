@@ -12,6 +12,7 @@ Powered by the official [GitHub Copilot SDK](https://github.com/microsoft/copilo
 - **Chinese → English**: three versions in different tones — Formal, Casual, Concise.
 - **English → Chinese**: a streamed translation; technical terms stay in English.
 - **Polish & Review** (English only, on demand): a polished version with changes highlighted, and a list of issues (grammar, unnatural expressions, sentences worth reusing) explained in Chinese. Pick the ones you want and click **Save**.
+- **Ask** (`Ctrl+Alt+W`): a chat window to ask how to write something in English, with follow-ups to refine the answer.
 - **Review book**: a markdown file grouped by grammar category and workplace scenario, with repeated mistakes counted and a rotating "Today's review" list.
 - Light / Dark theme (follows Windows by default), tray icon, start with Windows.
 
@@ -51,7 +52,9 @@ dotnet run --project src\Jolish
 2. Press `Ctrl+Alt+Q`.
 3. For your own English, click **Polish & Review**, keep the issues you want checked, and click **Save**.
 
-Right-click the tray cat for **Open review book**, **Settings…**, **Pause hotkey**, **Reconnect to Copilot** and **Exit**.
+To ask how to write something, press `Ctrl+Alt+W`, type your question (Chinese or English) and press Enter. Follow up in the same window; **New chat** starts over.
+
+Right-click the tray cat for **Ask…**, **Open review book**, **Settings…**, **Pause hotkey**, **Reconnect to Copilot** and **Exit**.
 
 ## Settings
 
@@ -60,7 +63,7 @@ Saved in `%APPDATA%\Jolish\settings.json`:
 | Setting | Notes |
 |---|---|
 | Model | Any model your account can use; a cheap, fast one is plenty. Usage is billed per token as GitHub AI Credits. |
-| Hotkey | Must include Ctrl, Alt or Win. |
+| Hotkeys | Translate (`Ctrl+Alt+Q`) and Ask (`Ctrl+Alt+W`). Must include Ctrl, Alt or Win, and be different. |
 | Theme | System / Light / Dark. |
 | Review book folder | Defaults to `Documents\EnglishReview`. |
 | Start with Windows | |

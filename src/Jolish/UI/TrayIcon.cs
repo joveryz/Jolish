@@ -9,10 +9,11 @@ internal sealed class TrayIcon : IDisposable
     private readonly NotifyIcon _icon;
     private readonly Icon _image;
 
-    public TrayIcon(Action openReview, Action openSettings, Action reconnect, Action<bool> setPaused, Action exit)
+    public TrayIcon(Action openAsk, Action openReview, Action openSettings, Action reconnect, Action<bool> setPaused, Action exit)
     {
         _image = LoadCatIcon();
         var menu = new ContextMenuStrip();
+        menu.Items.Add("Ask…", null, (_, _) => openAsk());
         menu.Items.Add("Open review book", null, (_, _) => openReview());
         menu.Items.Add("Settings…", null, (_, _) => openSettings());
         var pause = new ToolStripMenuItem("Pause hotkey") { CheckOnClick = true };

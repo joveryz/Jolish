@@ -18,6 +18,9 @@ internal sealed class AppSettings
 
     public string Hotkey { get; set; } = "Ctrl+Alt+Q";
 
+    /// <summary>Opens the Ask window (ask how to write something).</summary>
+    public string AskHotkey { get; set; } = "Ctrl+Alt+W";
+
     public AppTheme Theme { get; set; } = AppTheme.System;
 
     public string ReviewDirectory { get; set; } = AppPaths.DefaultReviewDir;
@@ -28,10 +31,12 @@ internal sealed class AppSettings
     public string? PromptEnToZh { get; set; }
     public string? PromptZhToEn { get; set; }
     public string? PromptPolish { get; set; }
+    public string? PromptAsk { get; set; }
 
     [JsonIgnore] public string EffectiveEnToZh => PromptEnToZh ?? Prompts.EnToZh;
     [JsonIgnore] public string EffectiveZhToEn => PromptZhToEn ?? Prompts.ZhToEn;
     [JsonIgnore] public string EffectivePolish => PromptPolish ?? Prompts.Polish;
+    [JsonIgnore] public string EffectiveAsk => PromptAsk ?? Prompts.Ask;
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {

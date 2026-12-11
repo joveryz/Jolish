@@ -25,9 +25,13 @@
                 <TextBlock x:Name="ModelHint" Style="{StaticResource Hint}"
                            Text="Models available to your account. A cheap, fast model is enough for translating and polishing; usage is billed per token." />
 
-                <TextBlock Text="Hotkey" FontWeight="SemiBold" Margin="0,14,0,0" />
+                <TextBlock Text="Translate hotkey" FontWeight="SemiBold" Margin="0,14,0,0" />
                 <TextBox x:Name="HotkeyBox" Margin="0,4,0,0" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" />
-                <TextBlock Style="{StaticResource Hint}" Text="Click the box and press the key combination (must include Ctrl, Alt or Win)." />
+                <TextBlock Style="{StaticResource Hint}" Text="Translates (and polishes) the selected text." />
+
+                <TextBlock Text="Ask hotkey" FontWeight="SemiBold" Margin="0,14,0,0" />
+                <TextBox x:Name="AskHotkeyBox" Margin="0,4,0,0" IsReadOnly="True" PreviewKeyDown="HotkeyBox_PreviewKeyDown" />
+                <TextBlock Style="{StaticResource Hint}" Text="Opens the Ask window. Click a box and press the key combination (must include Ctrl, Alt or Win)." />
 
                 <TextBlock Text="Theme" FontWeight="SemiBold" Margin="0,14,0,0" />
                 <ComboBox x:Name="ThemeBox" Margin="0,4,0,0" SelectionChanged="ThemeBox_SelectionChanged" />
@@ -53,6 +57,8 @@
                         <TextBox x:Name="PromptZhToEnBox" Height="110" Margin="0,4,0,0" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" />
                         <TextBlock Text="Polish &amp; review ({GRAMMAR_TAGS}, {SCENARIO_TAGS} and {KNOWN_PATTERNS} are filled in automatically)" FontWeight="SemiBold" Margin="0,10,0,0" />
                         <TextBox x:Name="PromptPolishBox" Height="160" Margin="0,4,0,0" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" />
+                        <TextBlock Text="Ask" FontWeight="SemiBold" Margin="0,10,0,0" />
+                        <TextBox x:Name="PromptAskBox" Height="110" Margin="0,4,0,0" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" />
                         <Button Content="Restore default prompts" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="10,2" Click="ResetPrompts_Click" />
                     </StackPanel>
                 </Expander>

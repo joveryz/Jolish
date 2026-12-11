@@ -54,12 +54,16 @@ public partial class App : Application
         ThemeManager.Apply(Settings.Theme);
         Review = new ReviewStore(Settings.ReviewDirectory);
 
-        _tray = new TrayIcon(OpenReviewBook, OpenSettings, () => _ = ConnectAsync(), SetPaused, () => Shutdown());
+        _tray = new TrayIcon(OpenAsk, OpenReviewBook, OpenSettings, () => _ = ConnectAsync(), SetPaused, () => Shutdown());
         _hotkey = new HotkeyService();
         _hotkey.Pressed += OnHotkeyPressed;
-        if (!RegisterHotkey(Settings.Hotkey, out var error))
+        // Register independently so one conflicting hotkey doesn't disable the other.
+        foreach (var (action, hotkey) in new[] { (HotkeyAction.Translate, Settings.Hotkey), (HotkeyAction.Ask, Settings.AskHotkey) })
         {
-            _tray.ShowError(error);
+            if (!RegisterHotkey(action, hotkey, out var error))
+            {
+                _tray.ShowError(error);
+            }
         }
 
         // Regenerate the review book once a day so "Today's review" rotates even on days without new entries.
@@ -104,7 +108,7 @@ public partial class App : Application
         try
         {
             await Copilot.ConnectAsync();
-            _tray?.SetStatus($"Ready · {Settings.Hotkey}");
+            _tray?.SetStatus(ReadyStatus);
         }
         catch (Exception ex)
         {
@@ -114,7 +118,9 @@ public partial class App : Application
         }
     }
 
-    internal bool RegisterHotkey(string hotkey, out string error)
+    private string ReadyStatus => $"Ready · {Settings.Hotkey} translate · {Settings.AskHotkey} ask";
+
+    internal bool RegisterHotkey(HotkeyAction action, string hotkey, out string error)
     {
         error = "";
         if (!HotkeyGesture.TryParse(hotkey, out var gesture))
@@ -123,13 +129,43 @@ public partial class App : Application
             return false;
         }
 
-        if (!_hotkey!.Register(gesture))
+        if (!_hotkey!.Register(action, gesture))
         {
             error = $"Could not register hotkey {gesture}; another app may be using it. Pick a different one in Settings.";
             return false;
         }
 
         return true;
+    }
+
+    /// <summary>Re-registers both hotkeys (so they can be swapped); on any failure the previous ones are restored.</summary>
+    internal bool TryChangeHotkeys(string translate, string ask, out string error)
+    {
+        error = "";
+        if (!HotkeyGesture.TryParse(translate, out var t) || !HotkeyGesture.TryParse(ask, out var a))
+        {
+            error = "Invalid hotkey.";
+            return false;
+        }
+
+        if (t == a)
+        {
+            error = "The translate and ask hotkeys must be different.";
+            return false;
+        }
+
+        _hotkey!.Unregister(HotkeyAction.Translate);
+        _hotkey.Unregister(HotkeyAction.Ask);
+        if (RegisterHotkey(HotkeyAction.Translate, translate, out error) && RegisterHotkey(HotkeyAction.Ask, ask, out error))
+        {
+            return true;
+        }
+
+        _hotkey.Unregister(HotkeyAction.Translate);
+        _hotkey.Unregister(HotkeyAction.Ask);
+        RegisterHotkey(HotkeyAction.Translate, Settings.Hotkey, out _);
+        RegisterHotkey(HotkeyAction.Ask, Settings.AskHotkey, out _);
+        return false;
     }
 
     internal void ApplySettings(AppSettings updated)
@@ -147,19 +183,53 @@ public partial class App : Application
 
         if (Copilot.IsConnected)
         {
-            _tray?.SetStatus($"Ready · {Settings.Hotkey}");
+            _tray?.SetStatus(ReadyStatus);
         }
     }
 
     private void SetPaused(bool paused)
     {
         _paused = paused;
-        _tray?.SetStatus(paused ? "Paused" : $"Ready · {Settings.Hotkey}");
+        _tray?.SetStatus(paused ? "Paused" : ReadyStatus);
     }
 
-    private async void OnHotkeyPressed()
+    private void OnHotkeyPressed(HotkeyAction action)
     {
-        if (_paused || _readingSelection)
+        if (_paused)
+        {
+            return;
+        }
+
+        if (action == HotkeyAction.Ask)
+        {
+            OpenAsk();
+        }
+        else
+        {
+            TranslateSelection();
+        }
+    }
+
+    internal void OpenAsk()
+    {
+        var window = Windows.OfType<AskWindow>().FirstOrDefault();
+        if (window is null)
+        {
+            window = new AskWindow();
+            window.Show();
+        }
+        else if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+
+        window.Activate();
+        window.FocusInput();
+    }
+
+    private async void TranslateSelection()
+    {
+        if (_readingSelection)
         {
             return;
         }

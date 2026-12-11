@@ -32,6 +32,7 @@ public partial class SettingsWindow : Window
         ModelBox.ItemsSource = models;
         ModelBox.SelectedItem = models.FirstOrDefault(m => m.Id == (settings.Model ?? "")) ?? DefaultModel;
         HotkeyBox.Text = settings.Hotkey;
+        AskHotkeyBox.Text = settings.AskHotkey;
         ThemeBox.ItemsSource = Enum.GetValues<AppTheme>();
         ThemeBox.SelectedItem = settings.Theme;
         ReviewDirBox.Text = settings.ReviewDirectory;
@@ -39,6 +40,7 @@ public partial class SettingsWindow : Window
         PromptEnToZhBox.Text = settings.EffectiveEnToZh;
         PromptZhToEnBox.Text = settings.EffectiveZhToEn;
         PromptPolishBox.Text = settings.EffectivePolish;
+        PromptAskBox.Text = settings.EffectiveAsk;
 
         // The theme previews live; put it back if the user cancels.
         Closed += (_, _) =>
@@ -61,6 +63,7 @@ public partial class SettingsWindow : Window
     private void HotkeyBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         e.Handled = true;
+        var box = (TextBox)sender;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         if (HotkeyGesture.IsModifierKey(key) || key is Key.Tab or Key.Escape or Key.Enter)
         {
@@ -70,7 +73,7 @@ public partial class SettingsWindow : Window
         var text = new HotkeyGesture(Keyboard.Modifiers, key).ToString();
         if (HotkeyGesture.TryParse(text, out _))
         {
-            HotkeyBox.Text = text;
+            box.Text = text;
             ErrorText.Text = "";
         }
         else
@@ -93,12 +96,12 @@ public partial class SettingsWindow : Window
         PromptEnToZhBox.Text = Prompts.EnToZh;
         PromptZhToEnBox.Text = Prompts.ZhToEn;
         PromptPolishBox.Text = Prompts.Polish;
+        PromptAskBox.Text = Prompts.Ask;
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         var app = App.Current;
-        var previousHotkey = app.Settings.Hotkey;
         var reviewDir = ReviewDirBox.Text.Trim();
         if (reviewDir.Length == 0 || !Path.IsPathFullyQualified(reviewDir))
         {
@@ -106,16 +109,17 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        if (HotkeyBox.Text != previousHotkey && !app.RegisterHotkey(HotkeyBox.Text, out var hotkeyError))
+        var hotkeysChanged = HotkeyBox.Text != app.Settings.Hotkey || AskHotkeyBox.Text != app.Settings.AskHotkey;
+        if (hotkeysChanged && !app.TryChangeHotkeys(HotkeyBox.Text, AskHotkeyBox.Text, out var hotkeyError))
         {
             ErrorText.Text = hotkeyError;
-            app.RegisterHotkey(previousHotkey, out _);
             return;
         }
 
         var updated = app.Settings.Clone();
         updated.Model = ModelBox.SelectedItem is ModelOption { Id.Length: > 0 } m ? m.Id : null;
         updated.Hotkey = HotkeyBox.Text;
+        updated.AskHotkey = AskHotkeyBox.Text;
         updated.Theme = ThemeBox.SelectedItem is AppTheme theme ? theme : AppTheme.System;
         updated.ReviewDirectory = reviewDir;
         updated.StartWithWindows = StartupBox.IsChecked == true;
@@ -123,6 +127,7 @@ public partial class SettingsWindow : Window
         updated.PromptEnToZh = NullIfDefault(PromptEnToZhBox.Text, Prompts.EnToZh);
         updated.PromptZhToEn = NullIfDefault(PromptZhToEnBox.Text, Prompts.ZhToEn);
         updated.PromptPolish = NullIfDefault(PromptPolishBox.Text, Prompts.Polish);
+        updated.PromptAsk = NullIfDefault(PromptAskBox.Text, Prompts.Ask);
 
         try
         {

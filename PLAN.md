@@ -68,6 +68,15 @@ Three English versions with different tones (Formal / Casual / Concise), each wi
 - No "replace original text"; copy only.
 - **Light / Dark theme**: follows the Windows app theme by default (live), or can be forced to Light or Dark in Settings.
 
+### 3.5 Ask window
+
+A second hotkey, default `Ctrl+Alt+W` (configurable; also tray → Ask…), opens a chat window for asking how to write something in English (e.g. "How do I politely remind a teammate to review my PR?").
+
+- Free-form, streamed answers: ready-to-use English wording first, short notes in Chinese; plain text (no Markdown).
+- **Follow-ups** refine the previous answer (one live session per conversation). **New chat** drops the context so tokens don't keep growing.
+- Unlike the popup, it stays open when focus moves away (copy, paste elsewhere, come back to follow up). Esc or ✕ closes it; pressing the hotkey again brings back the same window.
+- A separate hotkey (instead of "hotkey with nothing selected") avoids misfires in editors such as VS Code, where Ctrl+C with no selection copies the whole line.
+
 ## 4. Review book
 
 ### 4.1 Storage
@@ -158,7 +167,7 @@ Optimized for phone screens: short lists, no tables.
 Tray → Settings, saved to `%APPDATA%\Jolish\settings.json`:
 
 - Model: drop-down of the models available to the account (with price tier); default = chosen by Copilot
-- Hotkey
+- Hotkeys: translate (default `Ctrl+Alt+Q`) and ask (default `Ctrl+Alt+W`); they must differ
 - Theme: System / Light / Dark (previews live; Cancel reverts)
 - Review book folder
 - Prompt templates (advanced; stored only when they differ from the built-in defaults)
@@ -171,7 +180,8 @@ Tray → Settings, saved to `%APPDATA%\Jolish\settings.json`:
 | `HotkeyService` | Global hotkey via Win32 `RegisterHotKey` on a message-only window |
 | `SelectionReader` | Reads the selection via UI Automation `TextPattern`; falls back to simulating Ctrl+C and restores the clipboard |
 | `LanguageDetector` | Chinese vs. English by CJK share in word-equivalents |
-| `CopilotService` | One long-lived `CopilotClient` (`Mode = Empty`, in-process runtime, data in `%LOCALAPPDATA%\Jolish\copilot`, separate from the CLI's `~/.copilot`). A fresh session per request (system prompt `Replace`, `AvailableTools = []`), deleted afterwards, so tokens never accumulate. English → Chinese is streamed; Chinese → English and polishing use the SDK's structured output (`SendAndWaitAsync<T>`, strict JSON schema) |
+| `CopilotService` | One long-lived `CopilotClient` (`Mode = Empty`, in-process runtime, data in `%LOCALAPPDATA%\Jolish\copilot`, separate from the CLI's `~/.copilot`). A fresh session per request (system prompt `Replace`, `AvailableTools = []`), deleted afterwards, so tokens never accumulate. English → Chinese is streamed; Chinese → English and polishing use the SDK's structured output (`SendAndWaitAsync<T>`, strict JSON schema). The Ask window keeps one `ChatSession` per conversation and deletes it on New chat / close |
+| `AskWindow` | Multi-turn Ask chat |
 | `ReviewStore` / `ReviewMarkdown` | Read/write `review.jsonl`, dedupe, regenerate `EnglishReview.md` |
 | `PopupWindow` | Borderless popup, diff rendering, copy buttons |
 | `ThemeManager` | Sets WPF Fluent `Application.ThemeMode` for standard controls and swaps the app palette (`UI/Themes/Light.xaml`, `Dark.xaml`); follows the Windows theme via `SystemEvents.UserPreferenceChanged` |

@@ -78,18 +78,8 @@ internal sealed class CopilotService : IAsyncDisposable
     }
 
     public Task<string> TranslateToChineseAsync(string text, string? model, string systemPrompt, Action<string> onDelta, CancellationToken ct) =>
-        WithSessionAsync(model, systemPrompt, streaming: true, async session =>
-        {
-            using var sub = session.On<SessionEvent>(e =>
-            {
-                if (e is AssistantMessageDeltaEvent delta && !string.IsNullOrEmpty(delta.Data.DeltaContent))
-                {
-                    onDelta(delta.Data.DeltaContent);
-                }
-            });
-            var reply = await session.SendAndWaitAsync(new MessageOptions { Prompt = Prompts.WrapUserText(text) }, TextTimeout, ct);
-            return reply?.Data.Content?.Trim() ?? throw new InvalidOperationException("The model returned no content.");
-        }, ct);
+        WithSessionAsync(model, systemPrompt, streaming: true,
+            session => SendStreamingAsync(session, Prompts.WrapUserText(text), onDelta, ct), ct);
 
     public Task<EnglishVersions> TranslateToEnglishAsync(string text, string? model, string systemPrompt, CancellationToken ct) =>
         WithSessionAsync(model, systemPrompt, streaming: false, session =>
@@ -99,7 +89,27 @@ internal sealed class CopilotService : IAsyncDisposable
         WithSessionAsync(model, systemPrompt, streaming: false, session =>
             session.SendAndWaitAsync<PolishResult>(new MessageOptions { Prompt = Prompts.WrapUserText(text) }, JsonOptions, JsonTimeout, ct), ct);
 
-    private async Task<T> WithSessionAsync<T>(string? model, string systemPrompt, bool streaming, Func<CopilotSession, Task<T>> run, CancellationToken ct)
+    /// <summary>A multi-turn conversation (Ask window). Context accumulates until the chat is disposed.</summary>
+    public async Task<ChatSession> StartChatAsync(string? model, string systemPrompt, CancellationToken ct)
+    {
+        var (client, session) = await CreateSessionAsync(model, systemPrompt, streaming: true, ct);
+        return new ChatSession(client, session);
+    }
+
+    internal static async Task<string> SendStreamingAsync(CopilotSession session, string prompt, Action<string> onDelta, CancellationToken ct)
+    {
+        using var sub = session.On<SessionEvent>(e =>
+        {
+            if (e is AssistantMessageDeltaEvent delta && !string.IsNullOrEmpty(delta.Data.DeltaContent))
+            {
+                onDelta(delta.Data.DeltaContent);
+            }
+        });
+        var reply = await session.SendAndWaitAsync(new MessageOptions { Prompt = prompt }, TextTimeout, ct);
+        return reply?.Data.Content?.Trim() ?? throw new InvalidOperationException("The model returned no content.");
+    }
+
+    private async Task<(CopilotClient Client, CopilotSession Session)> CreateSessionAsync(string? model, string systemPrompt, bool streaming, CancellationToken ct)
     {
         if (_client is null)
         {
@@ -114,29 +124,44 @@ internal sealed class CopilotService : IAsyncDisposable
             Tools = new SessionToolOptions { AvailableTools = [] },
             Events = new SessionEventOptions { Streaming = streaming },
         }, ct);
+        return (client, session);
+    }
 
+    private async Task<T> WithSessionAsync<T>(string? model, string systemPrompt, bool streaming, Func<CopilotSession, Task<T>> run, CancellationToken ct)
+    {
+        var (client, session) = await CreateSessionAsync(model, systemPrompt, streaming, ct);
         try
         {
             return await run(session);
         }
         catch (OperationCanceledException)
         {
-            // Cancelling only stops waiting; abort so the runtime stops generating (and billing) too.
-            try { await session.AbortAsync(); } catch { /* best effort */ }
+            await AbortQuietlyAsync(session);
             throw;
         }
         finally
         {
-            var id = session.SessionId;
-            await session.DisposeAsync();
-            try
-            {
-                await client.DeleteSessionAsync(id);
-            }
-            catch (Exception ex)
-            {
-                Log.Info($"DeleteSession failed: {ex.GetType().Name}");
-            }
+            await DeleteQuietlyAsync(client, session);
+        }
+    }
+
+    /// <summary>Cancelling only stops waiting; abort so the runtime stops generating (and billing) too.</summary>
+    internal static async Task AbortQuietlyAsync(CopilotSession session)
+    {
+        try { await session.AbortAsync(); } catch { /* best effort */ }
+    }
+
+    internal static async Task DeleteQuietlyAsync(CopilotClient client, CopilotSession session)
+    {
+        var id = session.SessionId;
+        await session.DisposeAsync();
+        try
+        {
+            await client.DeleteSessionAsync(id);
+        }
+        catch (Exception ex)
+        {
+            Log.Info($"DeleteSession failed: {ex.GetType().Name}");
         }
     }
 

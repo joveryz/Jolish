@@ -61,14 +61,20 @@ internal readonly record struct HotkeyGesture(ModifierKeys Modifiers, Key Key)
     }
 }
 
-/// <summary>Global hotkey via Win32 RegisterHotKey on a message-only window.</summary>
+internal enum HotkeyAction
+{
+    Translate = 1,
+    Ask = 2,
+}
+
+/// <summary>Global hotkeys via Win32 RegisterHotKey on a message-only window.</summary>
 internal sealed class HotkeyService : IDisposable
 {
-    private const int HotkeyId = 0x4A4F; // "JO"
+    private const int BaseId = 0x4A4F; // "JO"
     private static readonly IntPtr HWND_MESSAGE = new(-3);
 
     private readonly HwndSource _source;
-    private bool _registered;
+    private readonly HashSet<HotkeyAction> _registered = [];
 
     public HotkeyService()
     {
@@ -76,36 +82,40 @@ internal sealed class HotkeyService : IDisposable
         _source.AddHook(WndProc);
     }
 
-    public event Action? Pressed;
+    public event Action<HotkeyAction>? Pressed;
 
-    public bool Register(HotkeyGesture gesture)
+    public bool Register(HotkeyAction action, HotkeyGesture gesture)
     {
-        Unregister();
+        Unregister(action);
         uint mods = NativeMethods.MOD_NOREPEAT;
         if (gesture.Modifiers.HasFlag(ModifierKeys.Control)) mods |= NativeMethods.MOD_CONTROL;
         if (gesture.Modifiers.HasFlag(ModifierKeys.Alt)) mods |= NativeMethods.MOD_ALT;
         if (gesture.Modifiers.HasFlag(ModifierKeys.Shift)) mods |= NativeMethods.MOD_SHIFT;
         if (gesture.Modifiers.HasFlag(ModifierKeys.Windows)) mods |= NativeMethods.MOD_WIN;
 
-        _registered = NativeMethods.RegisterHotKey(_source.Handle, HotkeyId, mods, (uint)KeyInterop.VirtualKeyFromKey(gesture.Key));
-        return _registered;
+        if (!NativeMethods.RegisterHotKey(_source.Handle, BaseId + (int)action, mods, (uint)KeyInterop.VirtualKeyFromKey(gesture.Key)))
+        {
+            return false;
+        }
+
+        _registered.Add(action);
+        return true;
     }
 
-    public void Unregister()
+    public void Unregister(HotkeyAction action)
     {
-        if (_registered)
+        if (_registered.Remove(action))
         {
-            NativeMethods.UnregisterHotKey(_source.Handle, HotkeyId);
-            _registered = false;
+            NativeMethods.UnregisterHotKey(_source.Handle, BaseId + (int)action);
         }
     }
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == NativeMethods.WM_HOTKEY && wParam.ToInt32() == HotkeyId)
+        if (msg == NativeMethods.WM_HOTKEY && _registered.Contains((HotkeyAction)(wParam.ToInt32() - BaseId)))
         {
             handled = true;
-            Pressed?.Invoke();
+            Pressed?.Invoke((HotkeyAction)(wParam.ToInt32() - BaseId));
         }
 
         return IntPtr.Zero;
@@ -113,7 +123,11 @@ internal sealed class HotkeyService : IDisposable
 
     public void Dispose()
     {
-        Unregister();
+        foreach (var action in _registered.ToList())
+        {
+            Unregister(action);
+        }
+
         _source.RemoveHook(WndProc);
         _source.Dispose();
     }
