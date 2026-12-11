@@ -1,0 +1,59 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Jolish.Desktop.UI.SettingsWindow"
+        Title="Jolish Settings"
+        Icon="avares://Jolish.Desktop/Assets/jolish.ico"
+        Width="620" SizeToContent="Height" MaxHeight="900" CanResize="False"
+        WindowStartupLocation="CenterScreen"
+        FontSize="13">
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0" Spacing="8">
+            <TextBlock x:Name="ErrorText" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="380" Foreground="{DynamicResource Jolish.Error}" />
+            <Button Content="Save" Width="80" HorizontalContentAlignment="Center" IsDefault="True" Classes="primary" Click="Save_Click" />
+            <Button Content="Cancel" Width="80" HorizontalContentAlignment="Center" IsCancel="True" Click="Cancel_Click" />
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Model" FontWeight="SemiBold" />
+                <ComboBox x:Name="ModelBox" Margin="0,4,0,0" HorizontalAlignment="Stretch" />
+                <TextBlock x:Name="ModelHint" Classes="hint"
+                           Text="Models available to your account. A cheap, fast model is enough for translating and polishing; usage is billed per token." />
+
+                <TextBlock Text="Translate hotkey" Classes="label" />
+                <TextBox x:Name="HotkeyBox" IsReadOnly="True" />
+                <TextBlock Classes="hint" Text="Translates (and polishes) the selected text." />
+
+                <TextBlock Text="Ask hotkey" Classes="label" />
+                <TextBox x:Name="AskHotkeyBox" IsReadOnly="True" />
+                <TextBlock x:Name="HotkeyHint" Classes="hint" />
+
+                <TextBlock Text="Theme" Classes="label" />
+                <ComboBox x:Name="ThemeBox" HorizontalAlignment="Stretch" SelectionChanged="ThemeBox_SelectionChanged" />
+
+                <TextBlock Text="Review book folder" Classes="label" />
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Browse…" Margin="6,0,0,0" Click="Browse_Click" />
+                    <TextBox x:Name="ReviewDirBox" />
+                </DockPanel>
+                <TextBlock Classes="hint"
+                           Text="Contains review.jsonl (data) and review.md (generated). Defaults to the jolish-data repo next to the Jolish repo when it exists (changes are committed and pushed automatically), otherwise the git-ignored data folder of the Jolish repo. It includes your original work sentences; never put it in the public Jolish repo or on cloud drives." />
+
+                <CheckBox x:Name="StartupBox" Margin="0,14,0,0" />
+
+                <Expander Header="Prompt templates (advanced)" Margin="0,14,0,0" HorizontalAlignment="Stretch">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="English → Chinese" FontWeight="SemiBold" />
+                        <TextBox x:Name="PromptEnToZhBox" Height="110" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Consolas, Menlo, monospace" FontSize="12" />
+                        <TextBlock Text="Chinese → English (returns JSON: versions[].style / text)" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        <TextBox x:Name="PromptZhToEnBox" Height="110" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Consolas, Menlo, monospace" FontSize="12" />
+                        <TextBlock Text="Polish &amp; review ({GRAMMAR_TAGS}, {SCENARIO_TAGS} and {KNOWN_PATTERNS} are filled in automatically)" FontWeight="SemiBold" Margin="0,8,0,0" TextWrapping="Wrap" />
+                        <TextBox x:Name="PromptPolishBox" Height="160" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Consolas, Menlo, monospace" FontSize="12" />
+                        <TextBlock Text="Ask" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        <TextBox x:Name="PromptAskBox" Height="110" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Consolas, Menlo, monospace" FontSize="12" />
+                        <Button Content="Restore default prompts" Margin="0,8,0,0" Click="ResetPrompts_Click" />
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

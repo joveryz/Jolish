@@ -1,0 +1,52 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Jolish.Desktop.UI.ReviewWindow"
+        Title="Jolish · Review"
+        Icon="avares://Jolish.Desktop/Assets/jolish.ico"
+        Width="700" Height="800" MinWidth="480" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        FontSize="14">
+    <DockPanel Margin="16">
+        <DockPanel DockPanel.Dock="Top">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4">
+                <ToggleButton x:Name="BrowseMode" Content="Browse" IsChecked="True" Classes="flat" Padding="10,4" Click="Mode_Click" />
+                <ToggleButton x:Name="FlashcardMode" Content="Flashcards" Classes="flat" Padding="10,4" Click="Mode_Click" />
+            </StackPanel>
+            <Button DockPanel.Dock="Right" Content="Open review.md" Classes="flat" Click="OpenMarkdown_Click" />
+            <TextBlock x:Name="CountText" Classes="hint" Margin="0,0,10,0" VerticalAlignment="Center" HorizontalAlignment="Right" />
+        </DockPanel>
+
+        <WrapPanel DockPanel.Dock="Top" Margin="0,12,0,0">
+            <ComboBox x:Name="TypeBox" Width="180" SelectionChanged="Type_Changed" />
+            <ComboBox x:Name="TagBox" Width="250" Margin="8,0,0,0" SelectionChanged="Filter_Changed" />
+            <TextBox x:Name="SearchBox" Width="180" Margin="8,0,0,0" PlaceholderText="Search…" TextChanged="Search_Changed" />
+            <CheckBox x:Name="ShowMasteredBox" Content="Show mastered" Margin="12,0,0,0" IsCheckedChanged="Filter_Changed" />
+        </WrapPanel>
+
+        <TextBlock x:Name="ErrorText" DockPanel.Dock="Top" Margin="0,10,0,0" TextWrapping="Wrap" IsVisible="False"
+                   Foreground="{DynamicResource Jolish.Error}" />
+
+        <Grid Margin="0,12,0,0">
+            <!-- Right margin keeps text clear of Fluent's overlay scrollbar. -->
+            <ScrollViewer x:Name="BrowseView" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="BrowseList" Margin="0,0,16,0" />
+            </ScrollViewer>
+
+            <DockPanel x:Name="CardView" IsVisible="False">
+                <TextBlock x:Name="CardProgress" DockPanel.Dock="Top" Classes="hint" Margin="0,0,0,8" />
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,16,0,0" Spacing="8">
+                    <Button x:Name="ShowAnswerButton" Content="Show answer (Space)" Classes="secondary" Click="ShowAnswer_Click" />
+                    <Button x:Name="AgainButton" Content="Again (1)" Classes="secondary" Click="Again_Click" />
+                    <Button x:Name="GotItButton" Content="Got it (2)" Classes="secondary" Click="GotIt_Click" />
+                    <Button x:Name="MasteredButton" Content="Mastered (3)" Classes="secondary" Click="CardMastered_Click" />
+                    <Button x:Name="RestartButton" Content="Start over" Classes="secondary" Click="Restart_Click" />
+                </StackPanel>
+                <Border BorderBrush="{DynamicResource Jolish.Hairline}" BorderThickness="1" CornerRadius="8" Padding="24,20">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="CardContent" />
+                    </ScrollViewer>
+                </Border>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

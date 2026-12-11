@@ -31,8 +31,9 @@ internal sealed class CopilotService : IAsyncDisposable
     /// so a regular `copilot login` (stored in the system keychain) is not visible. The user signs in once into
     /// Jolish's own home with this command, run in their own terminal.
     /// </summary>
-    public static string LoginCommand =>
-        $"$env:COPILOT_HOME=\"{AppPaths.CopilotDir}\"; $env:COPILOT_DISABLE_KEYTAR=\"1\"; copilot login";
+    public static string LoginCommand => OperatingSystem.IsWindows()
+        ? $"$env:COPILOT_HOME=\"{AppPaths.CopilotDir}\"; $env:COPILOT_DISABLE_KEYTAR=\"1\"; copilot login"
+        : $"COPILOT_HOME=\"{AppPaths.CopilotDir}\" COPILOT_DISABLE_KEYTAR=1 copilot login";
 
     public IReadOnlyList<ModelOption> Models { get; private set; } = [];
 
@@ -220,7 +221,7 @@ internal sealed class CopilotService : IAsyncDisposable
     public static string Describe(Exception ex) => ex switch
     {
         RemoteRpcException r when r.Message.Contains("authenticat", StringComparison.OrdinalIgnoreCase) =>
-            "Not signed in to Copilot (Jolish uses its own sign-in). Tray menu → \"Copy sign-in command\", run it in PowerShell, then click \"Reconnect to Copilot\".",
+            "Not signed in to Copilot (Jolish uses its own sign-in). Tray menu → \"Copy sign-in command\", run it in a terminal (PowerShell on Windows), then click \"Reconnect to Copilot\".",
         TimeoutException => "The request timed out. Please retry.",
         JsonException => "The model returned an unexpected format. Please retry.",
         _ => ex.Message,

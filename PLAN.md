@@ -194,6 +194,7 @@ Projects:
 |---|---|---|
 | `src/Jolish.Core` | `net10.0` (any OS) | Settings, prompts, language detection, word diff, review book (store, grouping, markdown, flashcard deck), polish checks, credit metering, Copilot access (`CopilotService`, `ChatSession`), review-repo sync. No UI and no OS APIs |
 | `src/Jolish` | `net10.0-windows` | The Windows app: WPF UI, tray, global hotkey, selection reading, start-with-Windows |
+| `src/Jolish.Desktop` | `net10.0` (Windows + macOS) | The cross-platform app in progress: Avalonia UI, SharpHook hotkeys (see §8) |
 | `tests/Jolish.Tests` | `net10.0-windows` | Unit tests for both |
 
 `Jolish.Core` references the Copilot SDK for its API only (`ExcludeAssets="build"`); each app references the package directly so its build targets put exactly one Copilot runtime into that app's output.
@@ -227,13 +228,13 @@ Projects:
 Goal: one codebase for Windows and macOS. The Windows app keeps working at every step; nothing replaces it until the new one reaches parity.
 
 1. ✅ **Extract `Jolish.Core`** — platform-independent code in its own `net10.0` project; the Windows app references it. No behavior change.
-2. **Avalonia UI** — a new `src/Jolish.Desktop` app (Avalonia: cross-platform XAML, Fluent theme with light/dark, tray / menu-bar icon) beside the WPF app, porting the popup, Ask, Review, edit and Settings windows. OS-specific pieces go behind small interfaces with a Windows implementation first: global hotkey, reading the selection, start at login, clipboard. Validate on Windows against the WPF app, then decide whether to retire WPF.
-3. **macOS implementations** (needs testing on a Mac):
-   - Global hotkey: Carbon `RegisterEventHotKey` (or a library such as SharpHook).
-   - Selection: Accessibility API (`AXUIElement`, `kAXSelectedTextAttribute`), falling back to simulating ⌘C and restoring the pasteboard. Requires granting Jolish **Accessibility** permission in System Settings → Privacy & Security.
-   - Start at login: a LaunchAgent / Login Item. Menu-bar icon instead of the tray.
-   - Paths: `COPILOT_HOME` under the user's Application Support; sign in with `export COPILOT_HOME=…; export COPILOT_DISABLE_KEYTAR=1; copilot login`.
-   - Personal use needs no Apple signing (first launch: right-click → Open); distributing to others needs a Developer ID, signing and notarization.
+2. **Avalonia UI** — a new `src/Jolish.Desktop` app (Avalonia 12: cross-platform XAML, Fluent theme with light/dark via theme-variant resources, tray / menu-bar icon) beside the WPF app. **SharpHook** (MIT; bundles a libuiohook fork, LGPL v3) provides the global hotkey and simulated copy on both Windows and macOS — chosen over native APIs per platform to keep one code path. Note: it is a low-level keyboard hook (it sees every key press; Jolish only matches its hotkeys), which corporate endpoint security may flag.
+   - ✅ 2a. Skeleton: tray menu, Settings, Ask (with credits), theme switching, Copilot connection, review-book sync, start at login (Windows registry / macOS LaunchAgent).
+   - ✅ 2b. SharpHook hotkeys (matching hotkeys are suppressed so other apps don't receive them) + reading the selection by simulated Ctrl+C / ⌘C (only the clipboard's text is restored; no UI Automation path) + the translate/polish popup.
+   - ✅ 2c. Review window, entry editing, flashcards. Clicking the tray icon opens Review.
+   - ✅ 2d. Packaging: `start-desktop.cmd` (Windows, `publish-desktop\`, win-x64 only) and `build-mac.sh` (run on a Mac: self-contained publish into `publish-mac/Jolish.app` with `Info.plist` `LSUIElement` = menu-bar only, `Assets/jolish.icns` built from the `.ico`'s PNGs, ad-hoc `codesign`). Then compare with the WPF app and decide whether to retire it.
+3. **macOS checks** (needs testing on a Mac): menu-bar icon, SharpHook with the Accessibility / Input Monitoring permission, popup position (hook mouse coordinates vs. display scaling), start at login (LaunchAgent), sign-in under `COPILOT_HOME`.
+   - Personal use needs no Apple signing (ad hoc is enough when built on the same Mac); distributing to others needs a Developer ID, signing and notarization.
 
 Not chosen: a separate Swift app (the Copilot SDK has no Swift version, and every feature would be built twice); a Shortcuts + command-line tool (cheap, but loses the popup, diff, review selection and Review window).
 

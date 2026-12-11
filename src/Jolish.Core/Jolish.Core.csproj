@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Jolish" />
+    <InternalsVisibleTo Include="Jolish.Desktop" />
     <InternalsVisibleTo Include="Jolish.Tests" />
   </ItemGroup>
 

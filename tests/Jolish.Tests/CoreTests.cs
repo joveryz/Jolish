@@ -306,6 +306,28 @@ public class ReviewStoreTests
     }
 }
 
+public class DesktopHotkeyTests
+{
+    [Theory]
+    [InlineData("Ctrl+Alt+Q", "Ctrl+Alt+Q")]
+    [InlineData("alt + shift + d1", "Alt+Shift+1")]
+    [InlineData("ctrl+alt+f12", "Ctrl+Alt+F12")]
+    public void TryParse_ReadsTheWindowsAppFormat(string input, string expected)
+    {
+        Assert.True(Jolish.Desktop.Hotkey.TryParse(input, out var hotkey));
+        Assert.Equal(expected, hotkey.ToString());
+    }
+
+    [Theory]
+    [InlineData("Q")]
+    [InlineData("Shift+Q")]
+    [InlineData("Ctrl+Alt")]
+    [InlineData("Ctrl+Q+W")]
+    [InlineData("Ctrl+Space")]
+    public void TryParse_RejectsUnsafeOrUnsupported(string input) =>
+        Assert.False(Jolish.Desktop.Hotkey.TryParse(input, out _));
+}
+
 public class UsageMeterTests
 {
     [Fact]

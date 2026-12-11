@@ -22,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Jolish\Jolish.csproj" />
     <ProjectReference Include="..\..\src\Jolish.Core\Jolish.Core.csproj" />
+    <ProjectReference Include="..\..\src\Jolish.Desktop\Jolish.Desktop.csproj" />
   </ItemGroup>
 
 </Project>

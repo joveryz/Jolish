@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Jolish.Desktop.UI.PopupWindow"
+        Title="Jolish"
+        Width="500" SizeToContent="Height" CanResize="False"
+        WindowDecorations="None" ShowInTaskbar="False" Topmost="True"
+        Background="Transparent" TransparencyLevelHint="Transparent"
+        WindowStartupLocation="Manual"
+        FontSize="14">
+    <Border Margin="10" CornerRadius="8" BorderThickness="1" ClipToBounds="True"
+            Background="{DynamicResource Jolish.Surface}" BorderBrush="{DynamicResource Jolish.Hairline}"
+            BoxShadow="0 2 14 0 #55000000">
+        <DockPanel>
+            <Border x:Name="Header" DockPanel.Dock="Top" Background="{DynamicResource Jolish.Header}" Padding="12,6,6,6">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="UsageText" Classes="hint" Margin="0,0,8,0" VerticalAlignment="Center" IsVisible="False"
+                                   ToolTip.Tip="AI credits used by this popup (1 credit = $0.01)" />
+                        <ToggleButton x:Name="PinButton" Content="📌" Classes="flat" ToolTip.Tip="Pin (keep open when focus moves away)" />
+                        <Button Content="✕" Classes="flat" ToolTip.Tip="Close (Esc)" Click="Close_Click" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
+                        <Image Source="avares://Jolish.Desktop/Assets/cat.png" Width="20" Height="20" />
+                        <TextBlock x:Name="TitleText" FontWeight="SemiBold" VerticalAlignment="Center" Text="Jolish" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <ScrollViewer MaxHeight="620" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="14,8,18,14">
+                    <Expander x:Name="SourceExpander" Header="Original" HorizontalAlignment="Stretch" FontSize="12">
+                        <SelectableTextBlock x:Name="SourceText" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Jolish.Muted}" />
+                    </Expander>
+                    <TextBlock x:Name="TruncatedNote" IsVisible="False" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource Jolish.Warning}" />
+                    <StackPanel x:Name="ResultPanel" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>

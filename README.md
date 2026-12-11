@@ -56,6 +56,15 @@ To ask how to write something, press `Ctrl+Alt+W`, type your question (Chinese o
 
 Right-click the tray cat for **Ask…**, **Review…**, **Open review.md**, **Settings…**, **Pause hotkey**, **Reconnect to Copilot** and **Exit**. Double-clicking the cat opens the Review window.
 
+### Cross-platform app (preview: Windows + macOS)
+
+`src/Jolish.Desktop` is the same app rebuilt with Avalonia so it also runs on macOS. It shares settings, sign-in and the review book with the Windows app; run only one of them at a time (both use the same hotkeys).
+
+- **Windows**: double-click **`start-desktop.cmd`** (publishes into `publish-desktop\`), or `dotnet run --project src\Jolish.Desktop`.
+- **macOS** (needs the .NET 10 SDK and the Copilot CLI): run `./build-mac.sh` in the repo. It builds `publish-mac/Jolish.app`, signs it ad hoc and starts it as a menu-bar app. Sign in with the command from the menu-bar item **Copy sign-in command**. Grant Jolish **Accessibility** (and **Input Monitoring** if asked) in System Settings → Privacy & Security, for the hotkeys and reading the selection; after a rebuild, remove the old Jolish entry and add it again.
+
+Differences from the Windows app: the selection is always read by simulating copy (`Ctrl+C` / `⌘C`); the clipboard's text is restored afterwards, other clipboard content (e.g. images) is not. Clicking the tray icon opens the Review window.
+
 ## Settings
 
 Saved in `%APPDATA%\Jolish\settings.json`:
@@ -99,6 +108,7 @@ dotnet test
 |---|---|
 | `src/Jolish.Core` | Platform-independent: settings, prompts, language detection, word diff, review book, Copilot SDK client, review-repo sync |
 | `src/Jolish` | Windows app (WPF): popup, Ask / Review / Settings windows, tray, themes, global hotkey, selection reading |
+| `src/Jolish.Desktop` | Cross-platform app (Avalonia + SharpHook), Windows and macOS |
 | `tests/Jolish.Tests` | Unit tests |
 | `PLAN.md` | Design notes and decisions |
 
