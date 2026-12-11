@@ -14,11 +14,15 @@ public partial class AskWindow : Window
 {
     private CancellationTokenSource _cts = new();
     private ChatSession? _chat;
+    private UsageMeter _usage = null!;
+    private TextBlock? _answerUsage;
+    private double _answerBaseline;
     private bool _busy;
 
     public AskWindow()
     {
         InitializeComponent();
+        ResetUsage();
         ShowPlaceholder();
         Loaded += (_, _) => FocusInput();
         Closed += async (_, _) =>
@@ -58,6 +62,7 @@ public partial class AskWindow : Window
         _cts = new CancellationTokenSource();
         await EndChatAsync();
         Conversation.Children.Clear();
+        ResetUsage();
         ShowPlaceholder();
         FocusInput();
     }
@@ -91,6 +96,11 @@ public partial class AskWindow : Window
         var header = new DockPanel { Margin = new Thickness(0, 10, 0, 2) };
         DockPanel.SetDock(copy, Dock.Right);
         header.Children.Add(copy);
+        var answerUsage = new TextBlock { Style = (Style)FindResource("Hint"), Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = "AI credits used by this answer" };
+        DockPanel.SetDock(answerUsage, Dock.Right);
+        header.Children.Add(answerUsage);
+        _answerUsage = answerUsage;
+        _answerBaseline = _usage.Credits;
         header.Children.Add(new TextBlock { Text = "🐈 Jolish", Style = (Style)FindResource("SectionTitle") });
         Conversation.Children.Add(header);
         Conversation.Children.Add(answer);
@@ -100,7 +110,7 @@ public partial class AskWindow : Window
         try
         {
             var settings = App.Current.Settings;
-            _chat ??= await App.Current.Copilot.StartChatAsync(settings.Model, settings.EffectiveAsk, ct);
+            _chat ??= await App.Current.Copilot.StartChatAsync(settings.Model, settings.EffectiveAsk, _usage, ct);
             var started = false;
             var result = await _chat.SendAsync(question, delta => Dispatcher.BeginInvoke(() =>
             {
@@ -146,6 +156,29 @@ public partial class AskWindow : Window
                 FocusInput();
             }
         }
+    }
+
+    /// <summary>A fresh meter per chat; late reports from an ended chat's meter are ignored.</summary>
+    private void ResetUsage()
+    {
+        var meter = new UsageMeter();
+        meter.Changed += () => Dispatcher.BeginInvoke(() =>
+        {
+            if (ReferenceEquals(meter, _usage))
+            {
+                UsageText.Text = "Total " + UsageMeter.Format(meter.Credits, meter.Incomplete);
+                UsageText.Visibility = Visibility.Visible;
+                // Requests are one at a time, so everything since the answer started belongs to it.
+                if (_answerUsage is not null)
+                {
+                    _answerUsage.Text = UsageMeter.Format(meter.Credits - _answerBaseline, meter.Incomplete);
+                }
+            }
+        });
+        _usage = meter;
+        _answerUsage = null;
+        _answerBaseline = 0;
+        UsageText.Visibility = Visibility.Collapsed;
     }
 
     private async Task EndChatAsync()

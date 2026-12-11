@@ -129,9 +129,9 @@ internal sealed class CopilotService : IAsyncDisposable
     }
 
     /// <summary>A multi-turn conversation (Ask window). Context accumulates until the chat is disposed.</summary>
-    public async Task<ChatSession> StartChatAsync(string? model, string systemPrompt, CancellationToken ct)
+    public async Task<ChatSession> StartChatAsync(string? model, string systemPrompt, UsageMeter? usage, CancellationToken ct)
     {
-        var (client, session) = await CreateSessionAsync(model, systemPrompt, streaming: true, usage: null, ct);
+        var (client, session) = await CreateSessionAsync(model, systemPrompt, streaming: true, usage, ct);
         return new ChatSession(client, session);
     }
 

@@ -12,7 +12,7 @@ Powered by the official [GitHub Copilot SDK](https://github.com/microsoft/copilo
 - **Chinese → English**: three versions in different tones — Formal, Casual, Concise.
 - **English → Chinese**: a streamed translation; technical terms stay in English.
 - **Polish & Review** (English, automatic): alongside the translation, a polished version with changes highlighted, and a list of issues (grammar, unnatural expressions, sentences worth reusing) explained in Chinese. Pick the ones you want and click **Save**.
-- **Ask** (`Ctrl+Alt+W`): a chat window to ask how to write something in English, with follow-ups to refine the answer.
+- **Ask** (`Ctrl+Alt+W`): a chat window to ask how to write something in English, with follow-ups to refine the answer and the chat's credit usage shown.
 - **Review book**: built-in **Review** window (tray → Review…, or double-click the tray cat) to browse, filter, search, edit, delete and mark entries as mastered, plus a **Flashcards** mode. Also exported as a markdown file grouped by grammar category and workplace scenario.
 - Light / Dark theme (follows Windows by default), tray icon, start with Windows.
 

@@ -74,6 +74,7 @@ A second hotkey, default `Ctrl+Alt+W` (configurable; also tray → Ask…), open
 
 - Free-form, streamed answers: ready-to-use English wording first, short notes in Chinese; plain text (no Markdown).
 - **Follow-ups** refine the previous answer (one live session per conversation). **New chat** drops the context so tokens don't keep growing.
+- Each answer shows its own cost next to its copy button, and the bottom bar shows the chat total (reset on New chat). Measured with the default model: ~0.6 credits for a question, ~0.5 more for a follow-up.
 - Unlike the popup, it stays open when focus moves away (copy, paste elsewhere, come back to follow up). Esc or ✕ closes it; pressing the hotkey again brings back the same window.
 - A separate hotkey (instead of "hotkey with nothing selected") avoids misfires in editors such as VS Code, where Ctrl+C with no selection copies the whole line.
 

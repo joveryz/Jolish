@@ -22,6 +22,8 @@
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <Button DockPanel.Dock="Right" Content="New chat" ToolTip="Start over (drops the conversation context)"
                     Style="{StaticResource FlatButton}" Click="NewChat_Click" />
+            <TextBlock x:Name="UsageText" DockPanel.Dock="Right" Style="{StaticResource Hint}" Margin="0,0,10,0" VerticalAlignment="Center"
+                       Visibility="Collapsed" ToolTip="AI credits used by this chat (1 credit = $0.01). Follow-ups resend the conversation, so they cost more as it grows." />
             <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Text="Enter to send · Shift+Enter for a new line · Esc to close" />
         </DockPanel>
         <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
