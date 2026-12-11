@@ -13,7 +13,7 @@ Powered by the official [GitHub Copilot SDK](https://github.com/microsoft/copilo
 - **English → Chinese**: a streamed translation; technical terms stay in English.
 - **Polish & Review** (English, automatic): alongside the translation, a polished version with changes highlighted, and a list of issues (grammar, unnatural expressions, sentences worth reusing) explained in Chinese. Pick the ones you want and click **Save**.
 - **Ask** (`Ctrl+Alt+W`): a chat window to ask how to write something in English, with follow-ups to refine the answer and the chat's credit usage shown.
-- **Review book**: built-in **Review** window (tray → Review…, or double-click the tray cat) to browse, filter, search, edit, delete and mark entries as mastered, plus a **Flashcards** mode. Also exported as a markdown file grouped by grammar category and workplace scenario.
+- **Review book**: built-in **Review** window (tray → Review…) to browse, filter, search, edit, delete and mark entries as mastered, plus a **Flashcards** mode. Also exported as a markdown file grouped by grammar category and workplace scenario.
 - Light / Dark theme (follows Windows by default), tray icon, start with Windows.
 
 ## Requirements
@@ -54,7 +54,7 @@ dotnet run --project src\Jolish
 
 To ask how to write something, press `Ctrl+Alt+W`, type your question (Chinese or English) and press Enter. Follow up in the same window; **New chat** starts over.
 
-Right-click the tray cat for **Ask…**, **Review…**, **Open review.md**, **Settings…**, **Pause hotkey**, **Reconnect to Copilot** and **Exit**. Double-clicking the cat opens the Review window.
+Right-click the tray cat for **Ask…**, **Review…**, **Open review.md**, **Settings…**, **Pause hotkey**, **Reconnect to Copilot** and **Exit**.
 
 ### Cross-platform app (preview: Windows + macOS)
 
@@ -63,7 +63,7 @@ Right-click the tray cat for **Ask…**, **Review…**, **Open review.md**, **Se
 - **Windows**: double-click **`start-desktop.cmd`** (publishes into `publish-desktop\`), or `dotnet run --project src\Jolish.Desktop`.
 - **macOS** (needs the .NET 10 SDK and the Copilot CLI): run `./build-mac.sh` in the repo. It builds `publish-mac/Jolish.app`, signs it ad hoc and starts it as a menu-bar app. Sign in with the command from the menu-bar item **Copy sign-in command**. Grant Jolish **Accessibility** (and **Input Monitoring** if asked) in System Settings → Privacy & Security, for the hotkeys and reading the selection; after a rebuild, remove the old Jolish entry and add it again.
 
-Differences from the Windows app: the selection is always read by simulating copy (`Ctrl+C` / `⌘C`); the clipboard's text is restored afterwards, other clipboard content (e.g. images) is not. Clicking the tray icon doesn't open the Review window; use the tray menu.
+Differences from the Windows app: the selection is always read by simulating copy (`Ctrl+C` / `⌘C`); the clipboard's text is restored afterwards, other clipboard content (e.g. images) is not.
 
 ## Settings
 

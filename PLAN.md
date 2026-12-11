@@ -168,7 +168,7 @@ The whole book every time (no daily subset): short lists, no tables.
 
 ### 4.5 Review window
 
-Tray → Review… (or double-click the tray cat; the popup's "Open review book" link too). One window, reused.
+Tray → Review… (or the popup's "Open review book" link). One window, reused.
 
 - **Browse**: same grouping as review.md (shared `ReviewBook.Sections`), bilingual headings, highlighted corrections. Filter by type and tag, search (original, correction, explanation, translation, tag), and "Show mastered". Each entry: ✓ Mastered / Unmark, Edit (tag, Chinese tag, explanation, translation; grammar tags stay in the fixed list), Delete (with confirmation).
 - **Flashcards**: a simple shuffled pass over the filtered, non-mastered entries — no spaced-repetition scheduling. Front: ❌ original (grammar / expression) or the Chinese meaning (sentence). Space reveals the answer; then 1 Again (back to the end), 2 Got it, 3 Mastered.

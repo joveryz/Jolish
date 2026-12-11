@@ -30,7 +30,6 @@ internal sealed class TrayIcon : IDisposable
         menu.Items.Add("Exit", null, (_, _) => exit());
 
         _icon = new NotifyIcon { Icon = _image, Text = "Jolish", ContextMenuStrip = menu, Visible = true };
-        _icon.DoubleClick += (_, _) => openReview();
     }
 
     public void SetStatus(string status)
