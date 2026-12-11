@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Jolish.Core/Jolish.Core.csproj" />
     <Project Path="src/Jolish/Jolish.csproj" />
   </Folder>
   <Folder Name="/tests/">

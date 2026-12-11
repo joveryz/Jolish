@@ -188,6 +188,16 @@ Tray → Settings, saved to `%APPDATA%\Jolish\settings.json`:
 
 ## 6. Technical design
 
+Projects:
+
+| Project | Target | Contents |
+|---|---|---|
+| `src/Jolish.Core` | `net10.0` (any OS) | Settings, prompts, language detection, word diff, review book (store, grouping, markdown, flashcard deck), polish checks, credit metering, Copilot access (`CopilotService`, `ChatSession`), review-repo sync. No UI and no OS APIs |
+| `src/Jolish` | `net10.0-windows` | The Windows app: WPF UI, tray, global hotkey, selection reading, start-with-Windows |
+| `tests/Jolish.Tests` | `net10.0-windows` | Unit tests for both |
+
+`Jolish.Core` references the Copilot SDK for its API only (`ExcludeAssets="build"`); each app references the package directly so its build targets put exactly one Copilot runtime into that app's output.
+
 | Module | Responsibility |
 |---|---|
 | `HotkeyService` | Global hotkey via Win32 `RegisterHotKey` on a message-only window |
@@ -210,11 +220,26 @@ Tray → Settings, saved to `%APPDATA%\Jolish\settings.json`:
 ## 7. Out of MVP scope
 
 - A dedicated phone app — read `review.md` in the private `jolish-data` repo with the GitHub mobile app instead
-- Replacing the original text, a floating icon on selection, OCR, cloud hosting, other platforms
+- Replacing the original text, a floating icon on selection, OCR, cloud hosting
 
-## 8. Development and running
+## 8. macOS (in progress)
 
-- Toolchain: the .NET SDK installed with Visual Studio (11.x) works; the projects target `net10.0-windows`.
+Goal: one codebase for Windows and macOS. The Windows app keeps working at every step; nothing replaces it until the new one reaches parity.
+
+1. ✅ **Extract `Jolish.Core`** — platform-independent code in its own `net10.0` project; the Windows app references it. No behavior change.
+2. **Avalonia UI** — a new `src/Jolish.Desktop` app (Avalonia: cross-platform XAML, Fluent theme with light/dark, tray / menu-bar icon) beside the WPF app, porting the popup, Ask, Review, edit and Settings windows. OS-specific pieces go behind small interfaces with a Windows implementation first: global hotkey, reading the selection, start at login, clipboard. Validate on Windows against the WPF app, then decide whether to retire WPF.
+3. **macOS implementations** (needs testing on a Mac):
+   - Global hotkey: Carbon `RegisterEventHotKey` (or a library such as SharpHook).
+   - Selection: Accessibility API (`AXUIElement`, `kAXSelectedTextAttribute`), falling back to simulating ⌘C and restoring the pasteboard. Requires granting Jolish **Accessibility** permission in System Settings → Privacy & Security.
+   - Start at login: a LaunchAgent / Login Item. Menu-bar icon instead of the tray.
+   - Paths: `COPILOT_HOME` under the user's Application Support; sign in with `export COPILOT_HOME=…; export COPILOT_DISABLE_KEYTAR=1; copilot login`.
+   - Personal use needs no Apple signing (first launch: right-click → Open); distributing to others needs a Developer ID, signing and notarization.
+
+Not chosen: a separate Swift app (the Copilot SDK has no Swift version, and every feature would be built twice); a Shortcuts + command-line tool (cheap, but loses the popup, diff, review selection and Review window).
+
+## 9. Development and running
+
+- Toolchain: the .NET SDK installed with Visual Studio (11.x) works; the app targets `net10.0-windows`, `Jolish.Core` targets `net10.0`.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Run: `dotnet run --project src\Jolish`

@@ -30,6 +30,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Jolish.Core\Jolish.Core.csproj" />
+    <!-- Also referenced directly: the package's build targets (which download and copy the Copilot runtime into the
+         app's output) don't flow through a ProjectReference. -->
     <PackageReference Include="Microsoft.Copilot.SDK" Version="2.0.7" />
   </ItemGroup>
 

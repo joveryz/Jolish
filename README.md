@@ -97,9 +97,8 @@ dotnet test
 
 | Path | Contents |
 |---|---|
-| `src/Jolish/Core` | Settings, prompts, language detection, word diff, review book |
-| `src/Jolish/Services` | Copilot SDK client, global hotkey, selection reading |
-| `src/Jolish/UI` | Popup, settings window, tray icon, themes |
+| `src/Jolish.Core` | Platform-independent: settings, prompts, language detection, word diff, review book, Copilot SDK client, review-repo sync |
+| `src/Jolish` | Windows app (WPF): popup, Ask / Review / Settings windows, tray, themes, global hotkey, selection reading |
 | `tests/Jolish.Tests` | Unit tests |
 | `PLAN.md` | Design notes and decisions |
 

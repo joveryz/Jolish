@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Platform-independent logic shared by every Jolish front end: prompts, Copilot access, review book. No UI, no OS APIs. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Jolish</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Jolish" />
+    <InternalsVisibleTo Include="Jolish.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- API only: the package's build targets download and copy the Copilot runtime, which each app does itself
+         (two copies in one publish output conflict with NETSDK1152). -->
+    <PackageReference Include="Microsoft.Copilot.SDK" Version="2.0.7" ExcludeAssets="build;buildTransitive" />
+  </ItemGroup>
+
+</Project>
