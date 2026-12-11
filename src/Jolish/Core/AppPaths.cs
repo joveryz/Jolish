@@ -15,12 +15,25 @@ internal static class AppPaths
 
     public static string LogFile => Path.Combine(LocalDir, "jolish.log");
 
+    public const string DataRepoName = "jolish-data";
+
     /// <summary>
-    /// The repo's data folder (git-ignored) when running from a Jolish checkout — bin\ or publish\ — so the review book
-    /// stays next to the code and off cloud drives; otherwise %LOCALAPPDATA%\Jolish\data.
+    /// When running from a Jolish checkout (bin\ or publish\): the sibling private data repo ..\jolish-data if it exists
+    /// (synced to GitHub), else the checkout's git-ignored data\ folder. Otherwise %LOCALAPPDATA%\Jolish\data.
     /// </summary>
-    public static string DefaultReviewDir { get; } =
-        FindRepoRoot() is { } root ? Path.Combine(root, "data") : Path.Combine(LocalDir, "data");
+    public static string DefaultReviewDir { get; } = ResolveReviewDir(FindRepoRoot(), Directory.Exists);
+
+    internal static string ResolveReviewDir(string? repoRoot, Func<string, bool> directoryExists)
+    {
+        if (repoRoot is null)
+        {
+            return Path.Combine(LocalDir, "data");
+        }
+
+        var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(repoRoot));
+        var dataRepo = parent is null ? null : Path.Combine(parent, DataRepoName);
+        return dataRepo is not null && directoryExists(dataRepo) ? dataRepo : Path.Combine(repoRoot, "data");
+    }
 
     private static string? FindRepoRoot()
     {

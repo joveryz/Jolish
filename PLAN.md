@@ -82,13 +82,14 @@ A second hotkey, default `Ctrl+Alt+W` (configurable; also tray → Ask…), open
 ### 4.1 Storage
 
 ```
-<repo>\data\            (configurable in Settings; git-ignored)
+..\jolish-data\         (private git repo; else <repo>\data\, git-ignored; configurable in Settings)
 ├── review.jsonl        ← raw data, one issue per line; the single source of truth
 └── review.md           ← fully regenerated from the jsonl after every change
 ```
 
-- Default location: the `data\` folder of the Jolish repo, found by walking up from the exe to `Jolish.slnx` (works for both `bin\` and `publish\`). Outside a checkout it falls back to `%LOCALAPPDATA%\Jolish\data`.
-- The repo is **public**, so `/data/` is in `.gitignore` and must never be committed.
+- Default location: find the Jolish checkout by walking up from the exe to `Jolish.slnx` (works for both `bin\` and `publish\`); use the sibling `jolish-data` folder if it exists (the private repo `joveryz/jolish-data`), else the checkout's `data\` folder. Outside a checkout it falls back to `%LOCALAPPDATA%\Jolish\data`.
+- The Jolish repo is **public**, so `/data/` is in `.gitignore` and must never be committed.
+- **Auto sync** (`ReviewSync`): when the review folder is a git repo, every change schedules `git add review.jsonl review.md` → commit (`chore(review): sync <time>`) → `git push origin HEAD`, 15 s after the last change (batched, in the background, one at a time) and on exit. Git runs with `GIT_TERMINAL_PROMPT=0` and SSH `BatchMode=yes` so it never waits on a hidden prompt; failures are logged and shown once per failure streak.
 - Example sentences are **not anonymized**; the original sentences are kept. Because they contain work content, keep the folder off cloud drives and GitHub.
 - Deduplication: an issue matches an existing entry by `(type, pattern)`; as a fallback (the model doesn't always phrase patterns identically) by the same mistaken fragment — `(type, tag, original)` for grammar/expression, and the original sentence (either one containing the other) for sentences. On a match: put the new example first in `examples` (keep at most 2) — no new entry.
 - `count` = **number of distinct days** the mistake was seen. Re-polishing a draft on the same day never inflates it (the popup reports those as "already saved").
@@ -206,7 +207,7 @@ Tray → Settings, saved to `%APPDATA%\Jolish\settings.json`:
 
 ## 7. Out of MVP scope
 
-- Viewing on a phone — postponed. The repo is public, so it can't go through this repo; options are a separate private data repo or an anonymized export
+- A dedicated phone app — read `review.md` in the private `jolish-data` repo with the GitHub mobile app instead
 - Replacing the original text, a floating icon on selection, OCR, cloud hosting, other platforms
 
 ## 8. Development and running

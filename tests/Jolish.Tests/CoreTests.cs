@@ -309,12 +309,84 @@ public class ReviewStoreTests
 public class AppPathsTests
 {
     [Fact]
-    public void DefaultReviewDir_IsRepoDataFolderWhenRunningFromCheckout()
+    public void ReviewDir_PrefersSiblingDataRepoThenCheckoutDataFolder()
     {
-        var dir = new DirectoryInfo(AppPaths.DefaultReviewDir);
+        var root = Path.Combine("C:", "repos", "jolish");
+        var dataRepo = Path.Combine("C:", "repos", AppPaths.DataRepoName);
 
-        Assert.Equal("data", dir.Name);
-        Assert.True(File.Exists(Path.Combine(dir.Parent!.FullName, "Jolish.slnx")));
+        Assert.Equal(dataRepo, AppPaths.ResolveReviewDir(root, d => d == dataRepo));
+        Assert.Equal(Path.Combine(root, "data"), AppPaths.ResolveReviewDir(root, _ => false));
+        Assert.Equal(Path.Combine(AppPaths.LocalDir, "data"), AppPaths.ResolveReviewDir(null, _ => true));
+    }
+}
+
+public class ReviewSyncTests
+{
+    private static string Git(string dir, params string[] args)
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo("git") { WorkingDirectory = dir, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var a in args) psi.ArgumentList.Add(a);
+        using var p = System.Diagnostics.Process.Start(psi)!;
+        var output = p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        Assert.True(p.ExitCode == 0, $"git {string.Join(' ', args)}: {p.StandardError.ReadToEnd()}");
+        return output.Trim();
+    }
+
+    [Fact]
+    public void Flush_CommitsAndPushesReviewFilesOnly()
+    {
+        var root = Directory.CreateTempSubdirectory("jolish-sync-").FullName;
+        try
+        {
+            var remote = Path.Combine(root, "remote.git");
+            var local = Path.Combine(root, "local");
+            Directory.CreateDirectory(remote);
+            Git(remote, "init", "--bare", "-b", "main");
+            Git(root, "clone", remote, local);
+            Git(local, "config", "user.name", "Test");
+            Git(local, "config", "user.email", "test@example.com");
+            File.WriteAllText(Path.Combine(local, ReviewStore.DataFileName), "{}\n");
+            File.WriteAllText(Path.Combine(local, ReviewStore.MarkdownFileName), "# x\n");
+            File.WriteAllText(Path.Combine(local, "notes.txt"), "not part of the review book");
+
+            string? error = null;
+            using var sync = new ReviewSync(e => error = e);
+            sync.Schedule(local);
+            sync.Flush(TimeSpan.FromSeconds(30));
+
+            Assert.Null(error);
+            // safe.bareRepository=explicit may be set globally, so address the bare remote with --git-dir.
+            Assert.StartsWith("chore(review): sync", Git(root, "--git-dir", remote, "log", "-1", "--format=%s", "main"));
+            var pushed = Git(root, "--git-dir", remote, "ls-tree", "--name-only", "main").Split('\n');
+            Assert.Equal([ReviewStore.DataFileName, ReviewStore.MarkdownFileName], pushed.Order(StringComparer.Ordinal));
+        }
+        finally
+        {
+            foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            {
+                File.SetAttributes(file, FileAttributes.Normal); // git marks objects read-only
+            }
+
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Schedule_IgnoresFoldersThatAreNotGitRepos()
+    {
+        var dir = Directory.CreateTempSubdirectory("jolish-sync-").FullName;
+        try
+        {
+            using var sync = new ReviewSync(_ => { });
+            sync.Schedule(dir);
+            sync.Flush(TimeSpan.FromSeconds(5));
+            Assert.False(Directory.Exists(Path.Combine(dir, ".git")));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
     }
 }
 

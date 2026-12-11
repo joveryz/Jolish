@@ -65,14 +65,14 @@ Saved in `%APPDATA%\Jolish\settings.json`:
 | Model | Any model your account can use; a cheap, fast one is plenty. Usage is billed per token as GitHub AI Credits. |
 | Hotkeys | Translate (`Ctrl+Alt+Q`) and Ask (`Ctrl+Alt+W`). Must include Ctrl, Alt or Win, and be different. |
 | Theme | System / Light / Dark. |
-| Review book folder | Defaults to `data\` in the Jolish repo (git-ignored), or `%LOCALAPPDATA%\Jolish\data` when run from elsewhere. |
+| Review book folder | Defaults to a sibling `jolish-data` folder (a private git repo, synced automatically) if it exists, else `data\` in the Jolish repo (git-ignored), or `%LOCALAPPDATA%\Jolish\data` when run from elsewhere. |
 | Start with Windows | |
 | Prompt templates | Advanced; leave as-is to keep getting improved defaults. |
 
 ## Review book
 
 ```
-data\
+jolish-data\           (or jolish\data\)
 ├── review.jsonl       source of truth, one entry per line
 └── review.md          export, regenerated after every change — don't edit it
 ```
@@ -80,7 +80,7 @@ data\
 - Open **Review…** from the tray to browse, filter, search, edit, delete or mark entries as mastered (hidden unless "Show mastered"), or practise in **Flashcards** mode (Space shows the answer; 1 Again, 2 Got it, 3 Mastered).
 - The model only analyzes the text; Jolish merges, deduplicates and renders the markdown itself.
 - A repeated mistake increases its count once per day, so re-polishing a draft doesn't inflate it. A mastered mistake made again on a later day goes back into review.
-- Entries keep your original sentences. The default `data\` folder is git-ignored — this repo is public, so never commit it, and keep it off cloud drives.
+- Entries keep your original sentences. This repo is public, so the review book must never be committed here: keep it in a **private** `jolish-data` repo cloned next to this one (`..\jolish-data`). When the review folder is a git repo, Jolish commits and pushes `review.jsonl` and `review.md` about 15 seconds after the last change (and on exit), so you can read `review.md` in the GitHub mobile app. Without it, Jolish uses the git-ignored `data\` folder.
 
 ## Privacy
 

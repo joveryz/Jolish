@@ -17,6 +17,7 @@ public partial class App : Application
     private PopupWindow? _popup;
     private bool _readingSelection;
     private bool _paused;
+    private ReviewSync? _sync;
 
     internal static new App Current => (App)Application.Current;
 
@@ -67,11 +68,17 @@ public partial class App : Application
         // Re-render on startup so the markdown picks up layout changes from app updates.
         _ = Review.RenderAsync(DateTimeOffset.Now);
 
+        // Auto commit + push when the review book lives in a git repo (the private jolish-data repo).
+        _sync = new ReviewSync(message => Dispatcher.BeginInvoke(() => _tray?.ShowError(message)));
+        ReviewStore.Changed += () => _sync.Schedule(Review.Directory);
+
         _ = ConnectAsync();
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _sync?.Flush(TimeSpan.FromSeconds(15));
+        _sync?.Dispose();
         ThemeManager.Shutdown();
         _hotkey?.Dispose();
         _tray?.Dispose();
