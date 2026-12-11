@@ -292,7 +292,7 @@ public class DesktopHotkeyTests
     [InlineData("Ctrl+Alt+Q", "Ctrl+Alt+Q")]
     [InlineData("alt + shift + d1", "Alt+Shift+1")]
     [InlineData("ctrl+alt+f12", "Ctrl+Alt+F12")]
-    public void TryParse_ReadsTheWindowsAppFormat(string input, string expected)
+    public void TryParse_ReadsTheSettingsFormat(string input, string expected)
     {
         Assert.True(Jolish.Desktop.Hotkey.TryParse(input, out var hotkey));
         Assert.Equal(expected, hotkey.ToString());
