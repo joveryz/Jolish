@@ -16,7 +16,7 @@
         <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Jolish.Error}" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap" MaxWidth="380" />
             <Button Content="Save" Width="80" IsDefault="True" Click="Save_Click" Style="{StaticResource PrimaryButton}" />
-            <Button Content="Cancel" Width="80" IsCancel="True" Margin="8,0,0,0" />
+            <Button Content="Cancel" Width="80" IsCancel="True" Margin="8,0,0,0" Click="Cancel_Click" />
         </StackPanel>
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel>

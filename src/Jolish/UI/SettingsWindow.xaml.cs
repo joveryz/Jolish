@@ -91,6 +91,9 @@ public partial class SettingsWindow : Window
         }
     }
 
+    // IsCancel only closes windows opened with ShowDialog; Settings is modeless, so close explicitly (Esc too).
+    private void Cancel_Click(object sender, RoutedEventArgs e) => Close();
+
     private void ResetPrompts_Click(object sender, RoutedEventArgs e)
     {
         PromptEnToZhBox.Text = Prompts.EnToZh;
