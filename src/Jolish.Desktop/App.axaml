@@ -78,7 +78,9 @@
                     <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="#5E5E66" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
-            <FontFamily x:Key="UiFont">Segoe UI, PingFang SC, Microsoft YaHei UI, sans-serif</FontFamily>
+            <!-- The first installed family is the main font. Helvetica Neue before PingFang SC on macOS: PingFang's
+                 Latin punctuation (hyphen, middle dot) is full width. CJK text uses Program.Fonts fallbacks. -->
+            <FontFamily x:Key="UiFont">Segoe UI, Helvetica Neue, PingFang SC, Microsoft YaHei UI, sans-serif</FontFamily>
         </ResourceDictionary>
     </Application.Resources>
 
